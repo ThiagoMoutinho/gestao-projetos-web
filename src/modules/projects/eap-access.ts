@@ -1,5 +1,11 @@
 import type { GetProject200RolesItem } from "@/lib/api/generated/model/getProject200RolesItem";
 
+/**
+ * Políticas de EAP no frontend (espelho da API).
+ * Para capacidades gerais de projeto (portfólio, equipe, consulta vs gestão), preferir
+ * `project-permissions.ts` (`projectUiCapabilities`) para não duplicar checagens nas telas.
+ */
+
 const STRUCTURE_GLOBALS = new Set(["ADMIN", "PMO", "COORDENADOR"]);
 const BLOCKED_STRUCTURE_GLOBALS = new Set(["FORNECEDOR", "COLABORADOR"]);
 const MANAGEMENT_ROLES = new Set<GetProject200RolesItem>(["DONO_PROJETO", "GESTOR"]);

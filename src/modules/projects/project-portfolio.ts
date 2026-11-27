@@ -1,5 +1,7 @@
 import type { ListProjects200DataItemStatus } from "@/lib/api/generated/model/listProjects200DataItemStatus";
 
+import { canListAllProjects } from "./project-permissions.ts";
+
 export type ProjectStatus = ListProjects200DataItemStatus;
 
 /** Situação calculada pela API a partir da EAP (regras aprovadas), com os detalhes exibidos na tela. */
@@ -175,9 +177,9 @@ export function resolveCompanies(
   return { companies: [], companySource: null };
 }
 
-/** Edição do cadastro (mesma regra da API): PMO, coordenação, ADMIN, dono ou gestão do projeto. */
+/** Edição do cadastro (mesma regra da API / `canListAllProjects` + gestão do projeto). */
 export function canEditProject(globalRole: string, row: Pick<ProjectListRow, "viewerIsOwner" | "viewerRoles">) {
-  if (globalRole === "ADMIN" || globalRole === "PMO" || globalRole === "COORDENADOR") {
+  if (canListAllProjects(globalRole)) {
     return true;
   }
   return row.viewerIsOwner || row.viewerRoles.some((role) => role === "DONO_PROJETO" || role === "GESTOR");

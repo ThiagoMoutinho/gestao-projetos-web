@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import type { ProjectDetail as ProjectDetailData } from "./load-project-detail";
-import { buildEapAccess, type EapAccess } from "./eap-access";
+import type { EapAccess } from "./eap-access";
+import { projectUiCapabilities } from "./project-permissions";
 import { ProjectCronograma } from "./project-cronograma";
 import { ProjectOverview } from "./project-overview";
 import { ProjectEap } from "./project-eap";
@@ -28,12 +29,13 @@ export function ProjectDetail({
   openMilestoneId?: string;
   openSchedule?: boolean;
 }) {
-  const access: EapAccess = buildEapAccess({
+  // Capacidades centralizadas (espelho da matriz da API); `access` alimenta EAP/cronograma sem if role nas telas.
+  const access: EapAccess = projectUiCapabilities({
     userId: actor.userId,
     globalRole: actor.globalRole,
     ownerId: project.ownerId,
     memberRoles: project.memberRoles,
-  });
+  }).access;
   const members = project.members;
   const people = members
     ? [...new Map(members.map((member) => [member.userId, member.name])).entries()]
