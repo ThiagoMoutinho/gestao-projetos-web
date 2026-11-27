@@ -548,9 +548,10 @@ export function ProjectList({
         <div className="flex flex-wrap items-center gap-2.5 px-5 py-4 @min-[980px]:flex-nowrap">
           {/* A rolagem horizontal (só em telas estreitas) fica no contêiner, com a barra oculta; a lista de abas nunca rola. */}
           <ViewTabs value={view} onChange={changeView} />
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5 @min-[980px]:flex-nowrap">
+          {/* min-w-0 + overflow-hidden: os selects não invadem o botão Ordenar quando a linha aperta. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5 overflow-hidden @min-[980px]:flex-nowrap">
             {options.statuses.length > 0 ? (
-              <div className="w-full min-w-[12.5rem] sm:w-[13rem] @min-[980px]:w-[13rem] @min-[980px]:shrink-0">
+              <div className="w-full min-w-0 sm:w-[13rem] @min-[980px]:w-[13rem] @min-[980px]:shrink-0">
                 <FilterSelect
                   label="Situação"
                   value={filters.status}
@@ -560,7 +561,7 @@ export function ProjectList({
               </div>
             ) : null}
             {options.companies.length > 0 ? (
-              <div className="w-full min-w-[14rem] flex-1 basis-[14rem] @min-[980px]:min-w-[16rem]">
+              <div className="w-full min-w-0 sm:w-[14rem] @min-[980px]:w-[15rem] @min-[980px]:shrink">
                 <FilterSelect
                   label="Empresa"
                   value={filters.company}
@@ -570,7 +571,7 @@ export function ProjectList({
               </div>
             ) : null}
             {options.owners.length > 0 ? (
-              <div className="w-full min-w-[14rem] flex-1 basis-[14rem] @min-[980px]:min-w-[16rem]">
+              <div className="w-full min-w-0 sm:w-[14rem] @min-[980px]:w-[15rem] @min-[980px]:shrink">
                 <FilterSelect
                   label="Gestor"
                   value={filters.owner}
@@ -581,7 +582,9 @@ export function ProjectList({
             ) : null}
           </div>
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button type="button" variant="outline" className="h-10 shrink-0 text-label" title={`Ordenado por ${sortText(sort)}`} />}>
+            <DropdownMenuTrigger
+              render={<Button type="button" variant="outline" className="relative z-10 h-10 shrink-0 text-label" title={`Ordenado por ${sortText(sort)}`} />}
+            >
               <ArrowUpDown aria-hidden="true" />
               Ordenar
             </DropdownMenuTrigger>
