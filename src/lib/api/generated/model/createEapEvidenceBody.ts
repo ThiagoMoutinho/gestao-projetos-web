@@ -29,4 +29,6 @@ export type CreateEapEvidenceBody = {
   /** @minLength 1 */
   scheduleRequestId?: string;
   projectLevel?: true;
+  /** @minLength 1 */
+  operationalEpisodeId?: string;
 };

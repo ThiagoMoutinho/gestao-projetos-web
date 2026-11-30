@@ -40,11 +40,11 @@ export function EditDialogHeader({
 }: {
   icon: LucideIcon;
   title: ReactNode;
-  /** Frase curta do objetivo do diálogo (preferir uma linha). */
+  /** Identificação curta sob o título (ex.: nome do projeto). Não use para instrução de preenchimento. */
   description?: ReactNode;
   /**
-   * Só quando houver regra não óbvia (efeito colateral, restrição, fluxo especial).
-   * Aparece no ícone de informação ao lado de Fechar; não use para repetir título/descrição.
+   * Orientação, regra ou efeito colateral: aparece no ícone de informação ao lado do Fechar.
+   * Prefira `details` a um subtítulo longo sob o título.
    */
   details?: ReactNode;
   onClose: () => void;

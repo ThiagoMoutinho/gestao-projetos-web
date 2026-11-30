@@ -2,7 +2,8 @@ import { useCallback, useState } from "react";
 
 /**
  * Mensagem de validação logo abaixo do campo. O campo correspondente recebe aria-invalid e
- * aria-describedby com o mesmo id; erros de operação e da API ficam no Sonner, nunca aqui.
+ * aria-describedby com o mesmo id. Se o erro já aparece aqui, não repetir em toast.
+ * Erros de operação e da API ficam no Sonner, nunca aqui.
  */
 export function FieldError({ id, message }: { id: string; message: string | null | undefined }) {
   if (!message) {

@@ -21,6 +21,8 @@ export type RegisterProjectResultEvidence201 = {
   projectId: string | null;
   /** @nullable */
   projectResultId: string | null;
+  /** @nullable */
+  operationalEpisodeId: string | null;
   title: string;
   url: string;
   /** @nullable */

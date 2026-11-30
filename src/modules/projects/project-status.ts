@@ -9,7 +9,8 @@ const STATUS_LABELS: Record<ListProjects200DataItemStatus, string> = {
   CRITICO: "Crítico",
   EM_VALIDACAO: "Em validação",
   CONCLUIDO: "Concluído",
-  SUSPENSO: "Suspenso",
+  /** Situação calculada quando o estado operacional é PAUSADO (ou legado SUSPENSO). */
+  SUSPENSO: "Pausado",
 };
 
 export function projectStatusLabel(status: ListProjects200DataItemStatus) {

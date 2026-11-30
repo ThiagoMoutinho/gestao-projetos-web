@@ -55,6 +55,7 @@ export async function loadPortfolioSnapshot(): Promise<PortfolioSnapshot> {
 /** Campos de arquivamento ainda podem faltar no cliente gerado pelo Orval até a regeneração. */
 type ProjectListApiItem = ListProjects200DataItem & {
   archiveReason?: string | null;
+  archiveReasonLabel?: string | null;
   archiveJustification?: string | null;
   archiveOtherDescription?: string | null;
   archivedByUser?: { id: string; name: string; email?: string; role: string } | null;
@@ -108,6 +109,7 @@ async function loadProjectRow(
       ? { id: project.archivedByUser.id, name: project.archivedByUser.name, role: project.archivedByUser.role }
       : null,
     archiveReason: project.archiveReason ?? null,
+    archiveReasonLabel: project.archiveReasonLabel ?? null,
     archiveJustification: project.archiveJustification ?? null,
     archiveOtherDescription: project.archiveOtherDescription ?? null,
     activeImpediments: movement?.impediments ?? null,

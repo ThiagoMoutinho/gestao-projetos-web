@@ -13,4 +13,5 @@ export const ListNotificationRules200DataItemKind = {
   PREVENTIVE: 'PREVENTIVE',
   OVERDUE: 'OVERDUE',
   ESCALATION: 'ESCALATION',
+  OPERATIONAL: 'OPERATIONAL',
 } as const;

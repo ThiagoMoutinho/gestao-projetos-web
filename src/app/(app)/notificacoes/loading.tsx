@@ -1,9 +1,11 @@
+import { APP_PAGE_WIDTH } from "@/components/layout/app-page";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 /** Carregamento da Central no formato da tela: cabeçalho, cartão único com abas, filtros e a lista. */
 export default function NotificationsLoading() {
   return (
-    <div role="status" aria-busy="true" className="mx-auto flex w-full max-w-[90rem] min-w-0 flex-col gap-5">
+    <div role="status" aria-busy="true" className={cn(APP_PAGE_WIDTH, "flex flex-col gap-5")}>
       <span className="sr-only">Carregando as notificações…</span>
       <div className="space-y-2">
         <Skeleton className="h-3 w-40 motion-reduce:animate-none" />

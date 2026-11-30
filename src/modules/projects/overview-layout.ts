@@ -1,6 +1,17 @@
 /** Lógica pura do layout da Visão Geral (sem React), testável isoladamente. */
 
-export type WidgetId = "sobre" | "resultados" | "evolucoes" | "situacao" | "marcos" | "historico" | "resumo" | "planejamento" | "evidencias" | "equipe";
+export type WidgetId =
+  | "sobre"
+  | "resultados"
+  | "evolucoes"
+  | "situacao"
+  | "marcos"
+  | "historico"
+  | "resumo"
+  | "planejamento"
+  | "evidencias"
+  | "equipe"
+  | "operacao";
 export type WidgetState = { id: WidgetId; wide: boolean };
 
 /**
@@ -21,6 +32,7 @@ export const WIDGET_MAX_HEIGHT: Record<WidgetId, number> = {
   evidencias: 640,
   // Equipe cresce com o conteúdo até caber responsáveis + até 4 participantes na prévia (o restante no drawer).
   equipe: 680,
+  operacao: 480,
 };
 
 /**
@@ -36,6 +48,7 @@ export const DEFAULT_WIDGETS: WidgetState[] = [
   { id: "resumo", wide: true },
   { id: "historico", wide: false },
   { id: "marcos", wide: false },
+  { id: "operacao", wide: false },
   { id: "evidencias", wide: false },
   { id: "planejamento", wide: true },
 ];
@@ -44,7 +57,8 @@ export const DEFAULT_WIDGETS: WidgetState[] = [
  * Widgets criados depois que as pessoas já tinham layouts salvos. Cada um é oferecido uma única vez: entra no quadro logo
  * abaixo de Marcos e, se a pessoa o remover depois, continua fora (vai para "Informações complementares").
  */
-export const NEW_WIDGETS: WidgetId[] = [];
+/** Oferecido uma vez nos layouts já salvos (abaixo de Marcos). */
+export const NEW_WIDGETS: WidgetId[] = ["operacao"];
 
 /**
  * Inclui no layout os widgets novos que ainda não foram oferecidos (`offered`): logo abaixo de Marcos, depois do par de Marcos

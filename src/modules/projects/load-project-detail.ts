@@ -63,6 +63,7 @@ export async function loadProjectDetail(id: string): Promise<ProjectDetail> {
           name: member.name,
           email: member.email,
           role: member.role,
+          globalRole: member.globalRole,
           roleLabel: member.functionName ?? projectRoleLabel(member.role),
           functionId: member.functionId,
         }))
@@ -95,6 +96,7 @@ async function readMembers(projectId: string) {
         name: member.user.name.trim() || "Não informado",
         email: member.user.email,
         role: member.role,
+        globalRole: member.user.role,
         functionId: member.function?.id ?? null,
         functionName: member.function?.name ?? null,
       }))

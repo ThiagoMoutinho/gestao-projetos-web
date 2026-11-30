@@ -7,6 +7,7 @@ export * from './eap/eap.ts';
 export * from './hello-world/hello-world.ts';
 export * from './me/me.ts';
 export * from './notificações-do-acompanhamento/notificações-do-acompanhamento.ts';
+export * from './operação-do-projeto/operação-do-projeto.ts';
 export * from './participantes/participantes.ts';
 export * from './preferências/preferências.ts';
 export * from './projetos/projetos.ts';

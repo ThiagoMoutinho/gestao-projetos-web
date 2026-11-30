@@ -1083,6 +1083,12 @@ header.sticky :focus-visible {
   --popover: #ffffff;
   background-color: #ffffff !important;
 }
+/* Toast (Sonner): nunca herdar o popover vidro — sobre o modal ficava uma caixa branca sem texto legível. */
+:is([data-palette="azulvidro"], [data-palette="grafite"]) [data-sonner-toast] {
+  background-color: var(--card) !important;
+  color: var(--card-foreground) !important;
+  opacity: 1 !important;
+}
 .dark[data-palette="azulvidro"] :is([data-slot="combobox-content"]:not(.glass-select), [data-slot="dialog-content"]:not(.dark), [data-slot="alert-dialog-content"], [data-slot="sheet-content"]) {
   --popover: #1e2536;
   background-color: #1e2536 !important;
@@ -1158,4 +1164,24 @@ header.sticky :focus-visible {
 .switcher-search:has(input:not(:placeholder-shown)) {
   border-color: var(--primary) !important;
   box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 22%, transparent) !important;
+}
+
+/*
+ * Durante o resize da janela os tooltips fecham na hora, sem zoom/fade.
+ * O zoom-out dava a impressão de que o tooltip “diminuía” a cada frame.
+ */
+html[data-tooltip-resize] [data-slot="tooltip-content"] {
+  animation: none !important;
+  transition: none !important;
+  opacity: 0 !important;
+}
+
+/*
+ * Durante o resize da janela os tooltips fecham na hora, sem zoom/fade.
+ * O zoom-out dava a impressão de que o tooltip “diminuía” a cada frame.
+ */
+html[data-tooltip-resize] [data-slot="tooltip-content"] {
+  animation: none !important;
+  transition: none !important;
+  opacity: 0 !important;
 }

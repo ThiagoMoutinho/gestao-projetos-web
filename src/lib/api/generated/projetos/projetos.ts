@@ -6,6 +6,13 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
+  ArchiveProject200,
+  ArchiveProject400,
+  ArchiveProject401,
+  ArchiveProject403,
+  ArchiveProject404,
+  ArchiveProject409,
+  ArchiveProjectBody,
   CloseProject200,
   CloseProject400,
   CloseProject401,
@@ -27,6 +34,11 @@ import type {
   GetProject409,
   ListProjects200,
   ListProjects401,
+  UnarchiveProject400,
+  UnarchiveProject401,
+  UnarchiveProject403,
+  UnarchiveProject404,
+  UnarchiveProject409,
   UpdateProject200,
   UpdateProject400,
   UpdateProject401,
@@ -291,6 +303,147 @@ return apiFetcher<updateProjectResponse>(getUpdateProjectUrl(id),
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(updateProjectBody)
+  }
+);}
+
+
+export type archiveProjectResponse200 = {
+  data: ArchiveProject200
+  status: 200
+}
+
+export type archiveProjectResponse400 = {
+  data: ArchiveProject400
+  status: 400
+}
+
+export type archiveProjectResponse401 = {
+  data: ArchiveProject401
+  status: 401
+}
+
+export type archiveProjectResponse403 = {
+  data: ArchiveProject403
+  status: 403
+}
+
+export type archiveProjectResponse404 = {
+  data: ArchiveProject404
+  status: 404
+}
+
+export type archiveProjectResponse409 = {
+  data: ArchiveProject409
+  status: 409
+}
+
+export type archiveProjectResponseSuccess = (archiveProjectResponse200) & {
+  headers: Headers;
+};
+export type archiveProjectResponseError = (archiveProjectResponse400 | archiveProjectResponse401 | archiveProjectResponse403 | archiveProjectResponse404 | archiveProjectResponse409) & {
+  headers: Headers;
+};
+
+export type archiveProjectResponse = (archiveProjectResponseSuccess | archiveProjectResponseError)
+
+export const getArchiveProjectUrl = (id: string,) => {
+
+
+
+
+  return `/projects/${id}/archive`
+}
+
+/**
+ * Arquivamento soft com motivo e justificativa obrigatórios: o projeto sai das abas Ativos/Concluídos, sem apagar EAP, datas, evidências ou situação. Quem pode editar o cadastro também pode arquivar.
+ * @summary Arquivar projeto
+ */
+export const archiveProject = async (id: string,
+    archiveProjectBody: ArchiveProjectBody, options?: Parameters<typeof apiFetcher>[1]): Promise<archiveProjectResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetcher<archiveProjectResponse>(getArchiveProjectUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(archiveProjectBody)
+  }
+);}
+
+
+export type unarchiveProjectResponse204 = {
+  data: void
+  status: 204
+}
+
+export type unarchiveProjectResponse400 = {
+  data: UnarchiveProject400
+  status: 400
+}
+
+export type unarchiveProjectResponse401 = {
+  data: UnarchiveProject401
+  status: 401
+}
+
+export type unarchiveProjectResponse403 = {
+  data: UnarchiveProject403
+  status: 403
+}
+
+export type unarchiveProjectResponse404 = {
+  data: UnarchiveProject404
+  status: 404
+}
+
+export type unarchiveProjectResponse409 = {
+  data: UnarchiveProject409
+  status: 409
+}
+
+export type unarchiveProjectResponseSuccess = (unarchiveProjectResponse204) & {
+  headers: Headers;
+};
+export type unarchiveProjectResponseError = (unarchiveProjectResponse400 | unarchiveProjectResponse401 | unarchiveProjectResponse403 | unarchiveProjectResponse404 | unarchiveProjectResponse409) & {
+  headers: Headers;
+};
+
+export type unarchiveProjectResponse = (unarchiveProjectResponseSuccess | unarchiveProjectResponseError)
+
+export const getUnarchiveProjectUrl = (id: string,) => {
+
+
+
+
+  return `/projects/${id}/unarchive`
+}
+
+/**
+ * Remove o arquivamento soft; o projeto volta às abas conforme a situação.
+ * @summary Desarquivar projeto
+ */
+export const unarchiveProject = async (id: string, options?: Parameters<typeof apiFetcher>[1]): Promise<unarchiveProjectResponse> => {
+
+  return apiFetcher<unarchiveProjectResponse>(getUnarchiveProjectUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
   }
 );}
 

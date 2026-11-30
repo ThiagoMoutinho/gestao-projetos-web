@@ -45,6 +45,10 @@ export function appPageLabel(pathname: string) {
     return "Notificações";
   }
 
+  if (pathname === "/administracao" || pathname.startsWith("/administracao/")) {
+    return "Administração";
+  }
+
   return "Início";
 }
 

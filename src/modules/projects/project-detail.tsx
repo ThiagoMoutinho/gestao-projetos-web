@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { APP_PAGE_WIDTH } from "@/components/layout/app-page";
 import { PageLoadError } from "@/components/page-load-error";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -83,7 +84,7 @@ export function ProjectDetail({
 
   if (openSchedule) {
     return (
-      <div className={cn(enter, "mx-auto flex w-full max-w-[90rem] flex-col gap-5")}>
+      <div className={cn(enter, APP_PAGE_WIDTH, "flex flex-col gap-5")}>
         <ProjectCronograma key={project.id} project={project} access={access} onBack={() => router.push(`/projetos/${project.id}`)} onOpenEap={openEapView} onSaved={() => router.refresh()} />
       </div>
     );
@@ -91,7 +92,7 @@ export function ProjectDetail({
 
   if (openEap) {
     return (
-      <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-4">
+      <div className={cn(APP_PAGE_WIDTH, "flex flex-col gap-4")}>
         <Button
           type="button"
           variant="ghost"
@@ -117,7 +118,7 @@ export function ProjectDetail({
   }
 
   return (
-    <div className={cn(enter, "mx-auto flex w-full max-w-[90rem] flex-col gap-5")}>
+    <div className={cn(enter, APP_PAGE_WIDTH, "flex flex-col gap-5")}>
       <ProjectOverview key={project.id} project={project} access={access} onOpenEap={openEapView} />
     </div>
   );
@@ -125,7 +126,7 @@ export function ProjectDetail({
 
 export function ProjectAccessDenied({ message }: { message: string }) {
   return (
-    <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-5">
+    <div className={cn(APP_PAGE_WIDTH, "flex flex-col gap-5")}>
       <PageLoadError title="Acesso negado" description={message} />
     </div>
   );
@@ -133,7 +134,7 @@ export function ProjectAccessDenied({ message }: { message: string }) {
 
 export function ProjectDetailError({ message }: { message: string }) {
   return (
-    <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-5">
+    <div className={cn(APP_PAGE_WIDTH, "flex flex-col gap-5")}>
       <PageLoadError title="Não foi possível carregar o projeto" message={message} />
     </div>
   );

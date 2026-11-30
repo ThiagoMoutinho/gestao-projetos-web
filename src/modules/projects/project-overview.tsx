@@ -28,8 +28,7 @@ import { ProjectClosure } from "./project-closure";
 import { baselineDeviation, consolidateSchedule } from "./planning-panel";
 import { OverviewActionsSlotContext } from "./overview-widgets";
 import { ProjectOverviewSections } from "./project-institutional";
-
-
+import { OperationalEpisodesCard } from "./operational-episodes-card";
 import { projectStatusKind, projectStatusLabel } from "./project-status";
 
 type Monitoring = { status: "loading" } | { status: "ready"; data: GetScheduleMonitoring200 } | { status: "error" };
@@ -247,6 +246,23 @@ export function ProjectOverview({
             />
           ),
           historico: <ProjectTimelineCard project={project} refreshKey={refresh} />,
+          operacao: (
+            <OperationalEpisodesCard
+              projectId={project.id}
+              permission={{
+                userId: access.userId,
+                globalRole: access.globalRole,
+                ownerId: project.ownerId,
+                memberRoles: project.memberRoles,
+              }}
+              members={project.members}
+              refreshKey={refresh}
+              onChanged={() => {
+                setRefresh((value) => value + 1);
+                router.refresh();
+              }}
+            />
+          ),
           resumo: <ExecutiveSummaryCard projectId={project.id} ownerName={project.ownerName} suppliers={suppliers} updatedAt={project.updatedAt} refreshKey={project.updatedAt} />,
         }}
       />

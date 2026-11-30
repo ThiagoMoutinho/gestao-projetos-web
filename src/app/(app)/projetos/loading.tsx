@@ -1,9 +1,11 @@
+import { APP_PAGE_WIDTH } from "@/components/layout/app-page";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 /** Mesmo envelope e blocos da tela de Projetos (cabeçalho, quatro indicadores e lista), sem salto de layout ao carregar. */
 export default function ProjectsLoading() {
   return (
-    <div className="mx-auto flex w-full max-w-[90rem] min-w-0 flex-col gap-6" role="status" aria-label="Carregando projetos">
+    <div className={cn(APP_PAGE_WIDTH, "flex flex-col gap-6")} role="status" aria-label="Carregando projetos">
       <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pt-1 pb-0.5">
         <div className="flex min-w-0 items-center gap-3.5">
           <Skeleton className="size-11 shrink-0 rounded-xl" />
@@ -20,7 +22,7 @@ export default function ProjectsLoading() {
       </header>
 
       <div className="@container">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid w-full gap-3 sm:grid-cols-2 @[52rem]:grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
             <Skeleton key={index} className="h-[104px] rounded-xl" />
           ))}

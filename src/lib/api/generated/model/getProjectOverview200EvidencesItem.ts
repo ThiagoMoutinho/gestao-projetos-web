@@ -21,6 +21,8 @@ export type GetProjectOverview200EvidencesItem = {
   projectId: string | null;
   /** @nullable */
   projectResultId: string | null;
+  /** @nullable */
+  operationalEpisodeId: string | null;
   title: string;
   url: string;
   /** @nullable */

@@ -188,8 +188,8 @@ describe("Portfólio de projetos", () => {
   it("monta os chips de situação com Todos e a contagem de cada situação", () => {
     const rows = [{ status: "CRITICO" as const }, { status: "CRITICO" as const }, { status: "CONCLUIDO" as const }, { status: null }];
     const chips = statusChips(rows);
-    assert.deepEqual(chips.map((chip) => chip.label), ["Todos", "Crítico", "Em atenção", "Em execução", "Em validação", "Não iniciado", "Concluído"]);
-    assert.deepEqual(chips.map((chip) => chip.value), [4, 2, 0, 0, 0, 0, 1]);
+    assert.deepEqual(chips.map((chip) => chip.label), ["Todos", "Crítico", "Em atenção", "Em execução", "Em validação", "Não iniciado", "Pausado", "Concluído"]);
+    assert.deepEqual(chips.map((chip) => chip.value), [4, 2, 0, 0, 0, 0, 0, 1]);
   });
 
   it("gera iniciais do gestor", () => {
@@ -274,8 +274,37 @@ describe("painel da lista de projetos", () => {
 
   it("calcula a saúde do portfólio só com os ativos", () => {
     // Gama está em atenção sem atraso efetivo → entra em needsAction, não em delayed.
-    assert.deepEqual(portfolioHealth(rows), { total: 5, active: 4, critical: 2, needsAction: 3, delayed: 2, concluded: 1, averageDelay: 7 });
+    assert.deepEqual(portfolioHealth(rows), {
+      total: 5,
+      active: 4,
+      critical: 2,
+      attention: 1,
+      needsAction: 3,
+      delayed: 2,
+      concluded: 1,
+      averageDelay: 7,
+    });
     assert.equal(portfolioHealth([]).averageDelay, null);
+  });
+
+  it("não mistura críticos arquivados nos badges de Precisam de ação", () => {
+    const withArchivedCritical = [
+      ...rows,
+      project({
+        id: "f",
+        name: "Arquivado crítico",
+        status: "CRITICO",
+        archivedAt: "2026-01-10T12:00:00.000Z",
+        situation: late(2),
+        overdueTasks: 1,
+      }),
+    ];
+    const health = portfolioHealth(withArchivedCritical);
+    assert.equal(statusChips(withArchivedCritical).find((chip) => chip.key === "CRITICO")?.value, 3);
+    assert.equal(health.critical, 2);
+    assert.equal(health.attention, 1);
+    assert.equal(health.needsAction, 3);
+    assert.ok(health.critical + health.attention <= health.needsAction);
   });
 
   it("projeto crítico com atraso efetivo entra nos dois indicadores, sem duplicar dentro de cada um", () => {

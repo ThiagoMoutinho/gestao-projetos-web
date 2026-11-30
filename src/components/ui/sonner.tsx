@@ -32,21 +32,22 @@ const Toaster = ({ ...props }: ToasterProps) => {
       style={
         {
           "--width": "340px",
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
+          // Fundo sempre opaco (card): em paletas vidro, --popover é semitransparente e o toast virava uma caixa branca vazia sobre o modal.
+          "--normal-bg": "var(--card)",
+          "--normal-text": "var(--card-foreground)",
           "--normal-border": "var(--border)",
           "--border-radius": "12px",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
-          // Cartão neutro (fundo do popover) com o ícone colorido em um círculo suave: legível nos dois temas e em todas as paletas.
+          // Cartão sólido com ícone colorido: legível nos dois temas, inclusive sobre Dialog/Sheet e em paletas vidro.
           // Acima de Dialogs e Sheets (z-50): a notificação nunca fica escondida atrás de um modal.
           toast:
-            "cn-toast z-[100]! items-center! gap-3! border! border-border! bg-popover! px-3.5! py-3! text-popover-foreground! shadow-[0_12px_32px_-12px_rgba(16,24,40,0.28)]! dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.6)]!",
+            "cn-toast z-[100]! items-center! gap-3! border! border-border! bg-card! px-3.5! py-3! text-card-foreground! opacity-100! shadow-[0_12px_32px_-12px_rgba(16,24,40,0.28)]! dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.6)]!",
           icon: "m-0! size-8! shrink-0! self-center!",
-          content: "min-w-0 flex-1 gap-0.5!",
-          title: "text-[13px]! leading-snug! font-semibold! text-foreground!",
+          content: "min-w-0 flex-1 gap-0.5! opacity-100!",
+          title: "text-[13px]! leading-snug! font-semibold! text-card-foreground!",
           description: "text-xs! leading-snug! text-muted-foreground!",
           // O Sonner posiciona o X de forma absoluta no canto superior esquerdo; aqui ele entra no fluxo, à direita do texto.
           closeButton:

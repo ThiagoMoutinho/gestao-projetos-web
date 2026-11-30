@@ -13,4 +13,5 @@ export const GetNotification200Kind = {
   PREVENTIVE: 'PREVENTIVE',
   OVERDUE: 'OVERDUE',
   ESCALATION: 'ESCALATION',
+  OPERATIONAL: 'OPERATIONAL',
 } as const;

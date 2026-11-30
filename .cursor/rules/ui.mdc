@@ -10,6 +10,8 @@ alwaysApply: false
 - Cores só pelos tokens semânticos (`bg-background`, `text-foreground`, `bg-primary`, `border-border`).
 - Tema claro é o padrão. O escuro existe em `.dark` e só entra com um seletor futuro.
 - Não invente logotipo oficial do IGEPPS nem espalhe hex nos componentes.
+- Validação de campo: mensagem no próprio input (`FieldError`). Sem toast paralelo pelo mesmo erro. Toast só para sucesso, API/rede e falha de operação.
+- `EditDialogHeader`: instrução/orientação em `details` (Info ao lado do Fechar), não como subtítulo longo sob o título.
 
 ```tsx
 // ❌ BAD

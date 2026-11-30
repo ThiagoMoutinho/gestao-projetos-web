@@ -5,6 +5,9 @@
  * API para gestão de projetos
  * OpenAPI spec version: 1.0.0
  */
+import type { ListProjects200DataItemArchivedByUser } from './listProjects200DataItemArchivedByUser.ts';
+import type { ListProjects200DataItemArchiveReason } from './listProjects200DataItemArchiveReason.ts';
+import type { ListProjects200DataItemOperationalState } from './listProjects200DataItemOperationalState.ts';
 import type { ListProjects200DataItemRolesItem } from './listProjects200DataItemRolesItem.ts';
 import type { ListProjects200DataItemStatus } from './listProjects200DataItemStatus.ts';
 
@@ -19,6 +22,8 @@ export type ListProjects200DataItem = {
   pmoGlpiTicketId: string | null;
   ownerId: string;
   status: ListProjects200DataItemStatus;
+  /** Estado operacional (NORMAL / PAUSADO / PARALISADO), independente da saúde/prazo. */
+  operationalState: ListProjects200DataItemOperationalState;
   /**
      * Início do planejamento original.
      * @nullable
@@ -45,10 +50,40 @@ export type ListProjects200DataItem = {
      */
   archivedAt: string | null;
   /**
-     * Usuário que arquivou; null se não arquivado.
+     * Id do usuário que arquivou; null se não arquivado.
      * @nullable
      */
   archivedBy: string | null;
+  /**
+     * Dados do usuário de archived_by; null se não arquivado ou usuário inexistente.
+     * @nullable
+     */
+  archivedByUser: ListProjects200DataItemArchivedByUser;
+  /**
+     * Categoria do motivo; null em arquivamentos anteriores à obrigatoriedade.
+     * @nullable
+     */
+  archiveReason: ListProjects200DataItemArchiveReason;
+  /**
+     * Justificativa detalhada; null no legado sem inventar texto.
+     * @nullable
+     */
+  archiveJustification: string | null;
+  /**
+     * Descrição específica quando o motivo é Outro; null nos demais casos e no legado.
+     * @nullable
+     */
+  archiveOtherDescription: string | null;
+  /**
+     * Quando o projeto foi restaurado pela última vez.
+     * @nullable
+     */
+  lastRestoredAt: string | null;
+  /**
+     * Usuário que restaurou pela última vez.
+     * @nullable
+     */
+  lastRestoredBy: string | null;
   createdAt: string;
   updatedAt: string;
   isOwner: boolean;

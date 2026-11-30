@@ -42,6 +42,8 @@ export type ProjectMemberView = {
   name: string;
   email: string;
   role: GetProject200RolesItem;
+  /** Perfil global do usuário (user.role), distinto do papel no projeto. */
+  globalRole: string;
   /** Nome da função do catálogo quando houver; senão o rótulo do papel de acesso. */
   roleLabel: string;
   /** Função do catálogo (só junto do acesso Observador). */

@@ -134,6 +134,7 @@ export type ProjectListRow = {
    * a UI não inventa texto; usa "Ver justificativa" para explicar.
    */
   archiveReason: string | null;
+  archiveReasonLabel?: string | null;
   archiveJustification: string | null;
   archiveOtherDescription: string | null;
   /**
@@ -260,6 +261,7 @@ export const STATUS_CHIPS: ReadonlyArray<{ key: "total" | ProjectStatus; label: 
   { key: "EM_EXECUCAO", label: "Em execução" },
   { key: "EM_VALIDACAO", label: "Em validação" },
   { key: "NAO_INICIADO", label: "Não iniciado" },
+  { key: "SUSPENSO", label: "Pausado" },
   { key: "CONCLUIDO", label: "Concluído" },
 ];
 
@@ -530,6 +532,10 @@ export function isPortfolioDelayed(
   if (!matchesView(row, "active")) {
     return false;
   }
+  // Pausado: não gera novos atrasos no portfólio durante a suspensão (atraso prévio fica no snapshot).
+  if (row.status === "SUSPENSO") {
+    return false;
+  }
   if ((row.situation?.delayDays ?? 0) > 0) {
     return true;
   }
@@ -541,11 +547,16 @@ export function isPortfolioDelayed(
 
 /** Sem atualização no período de acompanhamento (só quando a consulta de movimentação respondeu). */
 export function isPortfolioStale(
-  row: Pick<ProjectListRow, "status" | "lastMovementAt" | "movementAvailable" | "archivedAt">,
+  row: Pick<ProjectListRow, "status" | "lastMovementAt" | "movementAvailable" | "archivedAt"> & {
+    status?: ProjectListRow["status"];
+  },
   now: Date = new Date(),
   followUpDays: number = PORTFOLIO_FOLLOW_UP_DAYS,
 ) {
   if (!matchesView(row, "active") || !row.movementAvailable || row.lastMovementAt === null) {
+    return false;
+  }
+  if (row.status === "SUSPENSO") {
     return false;
   }
   const days = updatedLabel(row.lastMovementAt, now).days;
@@ -572,6 +583,10 @@ export function isPortfolioNeedsAction(
   now: Date = new Date(),
 ) {
   if (!matchesView(row, "active")) {
+    return false;
+  }
+  // Pausado: fora das cobranças de atualização de execução; permanece no universo ativo.
+  if (row.status === "SUSPENSO") {
     return false;
   }
   if (row.status === "CRITICO" || row.status === "EM_ATENCAO") {
@@ -695,6 +710,8 @@ export function portfolioHealth(
     total: rows.length,
     active: active.length,
     critical: active.filter((row) => row.status === "CRITICO").length,
+    /** Em atenção entre os ativos — mesmo universo de needsAction/critical (não usar statusChips do portfólio inteiro). */
+    attention: active.filter((row) => row.status === "EM_ATENCAO").length,
     needsAction: active.filter((row) => isPortfolioNeedsAction(row, now)).length,
     delayed: delayedRows.length,
     concluded: rows.filter((row) => matchesView(row, "concluded")).length,

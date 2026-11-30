@@ -1,9 +1,11 @@
+import { APP_PAGE_WIDTH } from "@/components/layout/app-page";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 /** Mesmo formato da tela (título, abas, indicadores e tabela), sem salto de layout ao carregar. */
 export default function DeliveriesLoading() {
   return (
-    <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-5" role="status" aria-label="Carregando entregas">
+    <div className={cn(APP_PAGE_WIDTH, "flex flex-col gap-5")} role="status" aria-label="Carregando entregas">
       <div className="space-y-2">
         <Skeleton className="h-3 w-44" />
         <Skeleton className="h-7 w-72" />

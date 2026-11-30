@@ -15,7 +15,7 @@ alwaysApply: true
 - shadcn/ui fornece código-fonte de componentes ao projeto: respeite e reutilize suas variantes e tokens. Evite copiar e colar implementações paralelas.
 - Utilize Tailwind e tokens semânticos do tema (`bg-background`, `text-foreground`, `border-border`, etc.). Evite cores arbitrárias, estilos inline e valores mágicos; preserve a identidade institucional azul do IGEPPS.
 - Use `cn()` para compor classes condicionais e variantes existentes; não duplique classes ou estilos entre componentes.
-- Formulários: rótulos associados, mensagens de erro, indicação de obrigatoriedade, estados disabled/loading e validação coerente com a API. Use a infraestrutura de formulário/validação já adotada pelo projeto; não instale React Hook Form ou outra dependência sem necessidade.
+- Formulários: rótulos associados, mensagens de erro, indicação de obrigatoriedade, estados disabled/loading e validação coerente com a API. Use a infraestrutura de formulário/validação já adotada pelo projeto; não instale React Hook Form ou outra dependência sem necessidade. Erro de campo sob o input (`FieldError`): sem toast paralelo pelo mesmo motivo; toast só para sucesso, API/rede e falha de operação.
 - EAP: use Sheet para detalhes no desktop, conforme padrão atual, e avalie Drawer no mobile apenas se for realmente melhor. Conteúdo rolável, cabeçalho e ações acessíveis; preservar edição rápida recolhível.
 - Para controles interativos, garanta foco visível, navegação por teclado, ARIA apropriado, contraste, responsividade e `prefers-reduced-motion`.
 - Transições suaves e discretas são obrigatórias: navegação, Sheet, Accordion, Collapsible, Tabs, hover e feedback. Priorize CSS/recursos existentes, sem atrasos artificiais ou animações que prejudiquem desempenho.

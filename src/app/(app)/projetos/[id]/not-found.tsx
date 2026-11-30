@@ -1,6 +1,7 @@
 import { FolderKanban } from "lucide-react";
 import Link from "next/link";
 
+import { APP_PAGE_WIDTH } from "@/components/layout/app-page";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Empty,
@@ -13,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 export default function ProjectNotFound() {
   return (
-    <div className="mx-auto flex w-full max-w-[90rem]">
+    <div className={APP_PAGE_WIDTH}>
       <Empty className="border bg-card">
         <EmptyHeader>
           <EmptyMedia variant="icon">

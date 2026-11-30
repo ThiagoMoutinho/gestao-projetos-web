@@ -18,6 +18,8 @@ export type ArchiveJustificationView = {
   /** Perfil global do usuário, quando a API devolver. */
   archivedByRole: string | null;
   archiveReason: string | null;
+  /** Snapshot do rótulo no arquivamento (API); preferido sobre o mapa estático. */
+  archiveReasonLabel?: string | null;
   archiveJustification: string | null;
   archiveOtherDescription: string | null;
 };
@@ -55,7 +57,7 @@ export function ArchiveJustificationDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const reason = archiveReasonLabel(project.archiveReason);
+  const reason = archiveReasonLabel(project.archiveReason, project.archiveReasonLabel);
   const legacy = !project.archiveReason && !project.archiveJustification;
   const when = formatWhen(project.archivedAt);
   const archiverName = project.archivedByName?.trim() || null;

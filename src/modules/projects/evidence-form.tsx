@@ -2,6 +2,8 @@
 
 import { FileBarChart, FileText, Paperclip, ScrollText, Ticket } from "lucide-react";
 
+import { useConfigurationOptions } from "@/modules/admin/use-configuration-options";
+
 import { EVIDENCE_KIND_OPTIONS, type EvidenceDraft, type EvidenceDraftField, type EvidenceKind } from "./evidence-kinds";
 
 const KIND_ICON = {
@@ -46,10 +48,15 @@ export function EvidenceFormFields({
   ui: EvidenceFieldUi;
 }) {
   const { Text, Kind } = ui;
+  const { options: evidenceKindOptions } = useConfigurationOptions("EAP_EVIDENCE_KIND", EVIDENCE_KIND_OPTIONS);
   const glpi = draft.kind === "GLPI_TICKET";
   return (
     <>
-      <Kind value={draft.kind} onChange={(kind) => onChange({ kind })} options={EVIDENCE_KIND_OPTIONS} />
+      <Kind
+        value={draft.kind}
+        onChange={(kind) => onChange({ kind })}
+        options={evidenceKindOptions as typeof EVIDENCE_KIND_OPTIONS}
+      />
       {glpi ? (
         <>
           <Text label="Número do chamado *" value={draft.ticketNumber} onChange={(ticketNumber) => onChange({ ticketNumber })} error={errors.ticketNumber} placeholder="Ex.: 352587" />

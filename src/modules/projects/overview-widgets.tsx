@@ -23,6 +23,7 @@ const TITLES: Record<WidgetId, string> = {
   planejamento: "Planejamento",
   evidencias: "Evidências e Chamados",
   equipe: "Equipe",
+  operacao: "Pausa e paralisação",
 };
 
 /** Widgets novos já oferecidos neste navegador (ver `introduceNewWidgets`): quem remove um deles não o recebe de volta. */

@@ -14,6 +14,7 @@ import { Presence } from "@/components/ui/presence";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/fetcher";
 import { notifySuccess, reportFailure } from "@/lib/feedback";
+import { useConfigurationOptions } from "@/modules/admin/use-configuration-options";
 
 import { archiveProject } from "./archive-project-api";
 import { ARCHIVE_REASON_OPTIONS, type ArchiveReason } from "./archive-reasons";
@@ -34,6 +35,10 @@ export function ArchiveProjectDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const { options: archiveReasonOptions } = useConfigurationOptions(
+    "PROJECT_ARCHIVE_REASON",
+    ARCHIVE_REASON_OPTIONS,
+  );
   const [reason, setReason] = useState<ArchiveReason | "">("");
   const [otherDescription, setOtherDescription] = useState("");
   const [justification, setJustification] = useState("");
@@ -127,7 +132,7 @@ export function ArchiveProjectDialog({
               <OptionCombobox
                 label="Motivo do arquivamento"
                 value={reason}
-                options={ARCHIVE_REASON_OPTIONS}
+                options={archiveReasonOptions}
                 placeholder="Selecione o motivo…"
                 invalid={Boolean(reasonError)}
                 describedBy={reasonError ? "archive-reason-error" : undefined}

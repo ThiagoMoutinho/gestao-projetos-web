@@ -122,9 +122,8 @@ function CircularProgress({ basisPoints, label, className }: { basisPoints: numb
           className="text-primary transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none"
         />
       </svg>
-      <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+      <span className="absolute inset-0 flex items-center justify-center leading-none">
         <span className="text-lg font-semibold tracking-tight tabular-nums text-foreground">{percent(basisPoints)}</span>
-        <span className="mt-1 text-[10px] font-medium tracking-[0.06em] text-muted-foreground uppercase">concluído</span>
       </span>
     </div>
   );

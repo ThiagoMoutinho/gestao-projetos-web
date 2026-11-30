@@ -20,5 +20,6 @@ export const ResetMyOverviewLayout200WidgetsItemId = {
   planejamento: 'planejamento',
   evidencias: 'evidencias',
   equipe: 'equipe',
+  operacao: 'operacao',
   conformidade: 'conformidade',
 } as const;

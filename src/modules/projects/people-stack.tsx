@@ -49,11 +49,17 @@ export function PeopleStack({ people, label, max = 3 }: { people: ReadonlyArray<
           {extra > 0 ? <AvatarGroupCount className="bg-muted text-label text-muted-foreground">+{extra}</AvatarGroupCount> : null}
         </AvatarGroup>
       </TooltipTrigger>
-      <TooltipContent side="top" align="start" className="flex-col items-start gap-1">
+      <TooltipContent
+        side="top"
+        align="start"
+        sideOffset={6}
+        fixedWidth={288}
+        className="max-h-56 flex-col items-stretch gap-1.5 overflow-y-auto px-2.5 py-2 text-left text-xs leading-snug whitespace-normal"
+      >
         {people.map((person) => (
-          <span key={person.id}>
+          <span key={person.id} className="min-w-0 break-words">
             <span className="font-medium">{person.name}</span>
-            <span className="opacity-80"> · {person.detail}</span>
+            <span className="opacity-75"> · {person.detail}</span>
           </span>
         ))}
       </TooltipContent>

@@ -4,8 +4,10 @@ import { ListChecks, CircleAlert, CircleCheck, Clock, Eye, PackageCheck, Package
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
+import { APP_PAGE_WIDTH } from "@/components/layout/app-page";
 import { OptionCombobox } from "@/components/option-combobox";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
 import { EditDialogBody, EditDialogContent, EditDialogFooter, EditDialogHeader } from "@/components/ui/edit-dialog";
 import { Input } from "@/components/ui/input";
@@ -79,7 +81,7 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-6">
+    <div className={cn(APP_PAGE_WIDTH, "flex flex-col gap-6")}>
       <header className="flex flex-wrap items-center justify-between gap-3 py-2">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground" aria-hidden="true">

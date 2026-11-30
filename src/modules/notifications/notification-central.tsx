@@ -4,9 +4,11 @@ import { Bell, BellOff, List, ShieldAlert, type LucideIcon } from "lucide-react"
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { APP_PAGE_WIDTH } from "@/components/layout/app-page";
 import type { ComboOption } from "@/components/option-combobox";
 import { PageLoadError } from "@/components/page-load-error";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -103,7 +105,7 @@ export function NotificationCentral({ role, initialTab }: { role: string | null;
   const scopeLabel = tab === "mine" ? "Minhas notificações" : "Todas as notificações";
 
   return (
-    <div className="mx-auto flex w-full max-w-[90rem] min-w-0 flex-col gap-5">
+    <div className={cn(APP_PAGE_WIDTH, "flex flex-col gap-5")}>
       <header>
         <span className="block text-[10px] font-bold tracking-[0.14em] text-primary uppercase">Acompanhamento semanal</span>
         <h1 className="mt-1.5 text-2xl font-medium tracking-tight text-foreground">Central de Notificações</h1>

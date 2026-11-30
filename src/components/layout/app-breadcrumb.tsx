@@ -19,7 +19,7 @@ export function AppBreadcrumb() {
   const pageLabel = onEap ? "EAP" : appPageLabel(pathname);
 
   return (
-    <div className="px-4 pt-3 md:px-6">
+    <div className="px-4 pt-3 md:px-6 xl:px-8">
       <Breadcrumb className="min-w-0">
         <BreadcrumbList className="text-label">
           <BreadcrumbItem>

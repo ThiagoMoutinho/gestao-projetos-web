@@ -13,4 +13,5 @@ export const CreateNotificationRuleBodyKind = {
   PREVENTIVE: 'PREVENTIVE',
   OVERDUE: 'OVERDUE',
   ESCALATION: 'ESCALATION',
+  OPERATIONAL: 'OPERATIONAL',
 } as const;

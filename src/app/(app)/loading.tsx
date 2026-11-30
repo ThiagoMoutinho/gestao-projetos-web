@@ -1,9 +1,11 @@
+import { APP_PAGE_WIDTH } from "@/components/layout/app-page";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 /** Carregamento do Início no formato do painel: cabeçalho, indicadores e as duas colunas de seções. */
 export default function HomeLoading() {
   return (
-    <div role="status" aria-busy="true" className="mx-auto flex w-full max-w-[90rem] flex-col gap-5">
+    <div role="status" aria-busy="true" className={cn(APP_PAGE_WIDTH, "flex flex-col gap-5")}>
       <span className="sr-only">Carregando o painel…</span>
       <div className="space-y-2">
         <Skeleton className="h-3 w-28" />

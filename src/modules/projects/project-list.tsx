@@ -31,6 +31,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 
+import { APP_PAGE_WIDTH } from "@/components/layout/app-page";
 import { OptionCombobox } from "@/components/option-combobox";
 import { PageLoadError } from "@/components/page-load-error";
 import {
@@ -111,7 +112,7 @@ import { PROJECT_STATUS_COLOR as STATUS_COLOR, projectStatusKind, projectStatusL
 const CARD = OVERVIEW_CARD.replace("min-h-full ", "");
 
 /** Mesmo envelope de página da Visão Geral, EAP, Cronograma e Entregas. */
-const PAGE = "mx-auto flex w-full max-w-[90rem] min-w-0 flex-col gap-6";
+const PAGE = `${APP_PAGE_WIDTH} flex flex-col gap-6`;
 
 const PAGE_SIZES = ["10", "15", "25", "50"];
 
@@ -291,26 +292,21 @@ function Indicator({
  * Resumo do portfólio no padrão dos indicadores da Visão Geral. Cada cartão filtra a lista; clicar de novo remove o filtro.
  */
 function PortfolioHealth({
-  chips,
   health,
   maxDelayDays,
   focus,
   onFocus,
 }: {
-  chips: ReadonlyArray<{ key: string; label: string; value: number }>;
   health: ReturnType<typeof portfolioHealth>;
   maxDelayDays: number;
   focus: SummaryFocus | null;
   onFocus: (next: SummaryFocus) => void;
 }) {
-  const total = chips.find((chip) => chip.key === "total")?.value ?? 0;
-  const critical = chips.find((chip) => chip.key === "CRITICO")?.value ?? 0;
-  const attention = chips.find((chip) => chip.key === "EM_ATENCAO")?.value ?? 0;
-  const activeShare = total > 0 ? Math.round((health.active / total) * 100) : 0;
+  const activeShare = health.total > 0 ? Math.round((health.active / health.total) * 100) : 0;
 
   return (
     <section aria-label="Resumo do portfólio" className="@container">
-      <div className="grid gap-3 sm:grid-cols-2 @[66rem]:grid-cols-4">
+      <div className="grid w-full gap-3 sm:grid-cols-2 @[52rem]:grid-cols-4">
         <Indicator icon={ListChecks} tone="primary" label="Projetos ativos" selected={focus === "active"} disabled={health.active === 0} onSelect={() => onFocus("active")}>
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-[15px] font-bold text-foreground tabular-nums dark:text-foreground">{health.active}</p>
@@ -332,14 +328,14 @@ function PortfolioHealth({
             <>
               <p className="text-[15px] font-bold text-foreground tabular-nums dark:text-foreground">{health.needsAction}</p>
               <div className="flex flex-wrap gap-1.5">
-                {critical > 0 ? (
+                {health.critical > 0 ? (
                   <span className="rounded-full bg-status-critical-soft px-2 py-0.5 text-[10px] font-medium text-status-critical-ink">
-                    {count(critical, "crítico", "críticos")}
+                    {count(health.critical, "crítico", "críticos")}
                   </span>
                 ) : null}
-                {attention > 0 ? (
+                {health.attention > 0 ? (
                   <span className="rounded-full bg-status-attention-soft px-2 py-0.5 text-[10px] font-medium text-status-attention-ink">
-                    {count(attention, "em atenção", "em atenção")}
+                    {count(health.attention, "em atenção", "em atenção")}
                   </span>
                 ) : null}
               </div>
@@ -364,7 +360,7 @@ function PortfolioHealth({
         <Indicator icon={Check} tone="green" label="Concluídos" selected={focus === "concluded"} disabled={health.concluded === 0} onSelect={() => onFocus("concluded")}>
           <p className="text-[15px] font-bold text-foreground tabular-nums dark:text-foreground">{health.concluded}</p>
           <p className="text-xs text-muted-foreground">
-            {health.concluded === 0 ? "Nenhum projeto concluído" : `${statusShare(health.concluded, total)}% do portfólio`}
+            {health.concluded === 0 ? "Nenhum projeto concluído" : `${statusShare(health.concluded, health.total)}% do portfólio`}
           </p>
         </Indicator>
       </div>
@@ -535,7 +531,7 @@ export function ProjectList({
         }
       />
 
-      <PortfolioHealth chips={chips} health={health} maxDelayDays={maxDelayDays} focus={summaryFocus} onFocus={toggleSummaryFocus} />
+      <PortfolioHealth health={health} maxDelayDays={maxDelayDays} focus={summaryFocus} onFocus={toggleSummaryFocus} />
       {unavailable > 0 ? (
         <p className="-mt-2 text-label text-muted-foreground">
           {unavailable === 1
@@ -548,8 +544,8 @@ export function ProjectList({
         <div className="flex flex-wrap items-center gap-2.5 px-5 py-4 @min-[980px]:flex-nowrap">
           {/* A rolagem horizontal (só em telas estreitas) fica no contêiner, com a barra oculta; a lista de abas nunca rola. */}
           <ViewTabs value={view} onChange={changeView} />
-          {/* min-w-0 + overflow-hidden: os selects não invadem o botão Ordenar quando a linha aperta. */}
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5 overflow-hidden @min-[980px]:flex-nowrap">
+          {/* min-w-0: os selects encolhem sem invadir Ordenar. Sem overflow-hidden — o ring de foco do OptionCombobox não pode ser cortado. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5 @min-[980px]:flex-nowrap">
             {options.statuses.length > 0 ? (
               <div className="w-full min-w-0 sm:w-[13rem] @min-[980px]:w-[13rem] @min-[980px]:shrink-0">
                 <FilterSelect
@@ -653,17 +649,17 @@ export function ProjectList({
           </div>
         ) : (
           <div className="relative w-full min-w-0 overflow-x-auto border-t border-border/70">
-            <table className={cn("w-full text-left", view === "archived" ? "min-w-[1120px]" : "min-w-[1000px]")}>
+            <table className={cn("w-full table-fixed text-left", view === "archived" ? "min-w-[1180px]" : "min-w-[1080px]")}>
               <thead className="bg-card text-label font-semibold tracking-[0.06em] text-muted-foreground uppercase">
                 <tr className="border-b border-border/70">
-                  <SortHeader label="Projeto" sortKey="name" sort={sort} onSort={toggleSort} className="pl-5" />
-                  <th scope="col" className="px-2.5 py-3">Empresa</th>
-                  <th scope="col" className="px-2.5 py-3">Equipe</th>
-                  <th scope="col" className="px-2.5 py-3">Situação</th>
-                  <th scope="col" className="px-2.5 py-3">Progresso</th>
-                  <SortHeader label="Prazo" sortKey="urgency" sort={sort} onSort={toggleSort} />
-                  {view === "archived" ? <th scope="col" className="px-2.5 py-3">Arquivado em</th> : null}
-                  <SortHeader label="Última atualização" sortKey="updated" sort={sort} onSort={toggleSort} />
+                  <SortHeader label="Projeto" sortKey="name" sort={sort} onSort={toggleSort} className="w-[26%] min-w-[14rem] pl-5" />
+                  <th scope="col" className="w-[14%] min-w-[10rem] px-2.5 py-3">Empresa</th>
+                  <th scope="col" className="w-[11%] px-2.5 py-3">Equipe</th>
+                  <th scope="col" className="w-[12%] px-2.5 py-3">Situação</th>
+                  <th scope="col" className="w-[10%] px-2.5 py-3">Progresso</th>
+                  <SortHeader label="Prazo" sortKey="urgency" sort={sort} onSort={toggleSort} className="w-[11%]" />
+                  {view === "archived" ? <th scope="col" className="w-[10%] px-2.5 py-3">Arquivado em</th> : null}
+                  <SortHeader label="Última atualização" sortKey="updated" sort={sort} onSort={toggleSort} className="w-[12%] min-w-[9.5rem]" />
                   <th scope="col" className="w-11 px-2.5 py-3"><span className="sr-only">Ações</span></th>
                 </tr>
               </thead>
@@ -830,7 +826,7 @@ function ProjectRow({
       )}
     >
       <td
-        className="min-w-[12rem] py-4 pr-3 pl-5"
+        className="min-w-0 py-4 pr-3 pl-5"
         style={attention && project.status ? { boxShadow: `inset 3px 0 0 ${STATUS_COLOR[project.status]}` } : undefined}
       >
         <Tooltip>
@@ -839,7 +835,7 @@ function ProjectRow({
               <Link
                 href={`/projetos/${project.id}`}
                 className={cn(
-                  "block text-[13.5px] leading-snug font-semibold transition-colors focus-visible:rounded-sm",
+                  "block truncate text-body leading-snug font-semibold transition-colors focus-visible:rounded-sm",
                   archived ? "text-foreground/85 hover:text-foreground" : "text-foreground hover:text-primary",
                   focusRing,
                 )}
@@ -872,10 +868,10 @@ function ProjectRow({
           </span>
         ) : null}
       </td>
-      <td className="w-36 max-w-44 min-w-[8rem] px-2.5 py-4">
+      <td className="min-w-0 px-2.5 py-4">
         <CompanyCell project={project} muted={archived} />
       </td>
-      <td className="w-32 px-2.5 py-4">
+      <td className="min-w-0 px-2.5 py-4">
         <ManagerTeamCell project={project} muted={archived} />
       </td>
       <td className="px-2.5 py-4">
@@ -944,7 +940,7 @@ function ProjectRow({
           <ArchivedAtCell value={project.archivedAt} />
         </td>
       ) : null}
-      <td className="px-2.5 py-4 whitespace-nowrap">
+      <td className="min-w-0 px-2.5 py-4 whitespace-nowrap">
         <UpdatedCell project={project} muted={archived} />
       </td>
       <td className="px-2.5 py-2.5">
@@ -1008,6 +1004,7 @@ function ProjectRow({
               archivedByName: project.archivedByUser?.name ?? null,
               archivedByRole: project.archivedByUser?.role ?? null,
               archiveReason: project.archiveReason,
+              archiveReasonLabel: project.archiveReasonLabel,
               archiveJustification: project.archiveJustification,
               archiveOtherDescription: project.archiveOtherDescription,
             }}
@@ -1261,16 +1258,25 @@ function ManagerTeamCell({ project, muted = false }: { project: ProjectListRow; 
         ))}
         {extra > 0 ? <span className={cn(avatar, "bg-muted text-muted-foreground")}>+{extra}</span> : null}
       </TooltipTrigger>
-      <TooltipContent side="top" align="start" className="flex-col items-start gap-1">
-        <span className="font-semibold">
+      <TooltipContent
+        side="top"
+        align="start"
+        sideOffset={6}
+        fixedWidth={288}
+        className="max-h-56 flex-col items-stretch gap-1.5 overflow-y-auto px-2.5 py-2 text-left text-xs leading-snug whitespace-normal"
+      >
+        <span className="font-semibold break-words">
           {leadRole}: {lead.name}
         </span>
         {people
           .filter((person) => person.id !== lead.id)
           .map((person) => (
-            <span key={person.id}>
+            <span key={person.id} className="min-w-0 break-words">
               <span className="font-medium">{person.name}</span>
-              <span className="opacity-80"> · {person.roles.map((role) => TEAM_ROLE_LABEL[role] ?? role).join(", ")}</span>
+              <span className="opacity-75">
+                {" "}
+                · {person.roles.map((role) => TEAM_ROLE_LABEL[role] ?? role).join(", ")}
+              </span>
             </span>
           ))}
       </TooltipContent>

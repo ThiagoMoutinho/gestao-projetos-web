@@ -2,12 +2,14 @@
 
 import { PackageCheck } from "lucide-react";
 
+import { APP_PAGE_WIDTH } from "@/components/layout/app-page";
 import { PageLoadError } from "@/components/page-load-error";
+import { cn } from "@/lib/utils";
 
 /** Falha ao carregar Entregas e Homologações: mesmo cabeçalho da página + padrão de erro de carga. */
 export function DeliveriesPageError({ message }: { message: string }) {
   return (
-    <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-6">
+    <div className={cn(APP_PAGE_WIDTH, "flex flex-col gap-6")}>
       <header className="flex flex-wrap items-center justify-between gap-3 py-2">
         <div className="flex min-w-0 items-center gap-3">
           <div

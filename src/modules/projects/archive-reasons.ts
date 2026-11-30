@@ -22,9 +22,18 @@ export const ARCHIVE_REASON_OPTIONS = ARCHIVE_REASONS.map((value) => ({
   label: ARCHIVE_REASON_LABEL[value],
 }));
 
-export function archiveReasonLabel(reason: string | null | undefined) {
+/**
+ * Rótulo para exibição: snapshot do arquivamento → mapa estático (seed/legado) → código.
+ * O snapshot (`archiveReasonLabel` da API) preserva o texto histórico se o catálogo mudar.
+ */
+export function archiveReasonLabel(
+  reason: string | null | undefined,
+  snapshotLabel?: string | null,
+) {
   if (!reason) {
     return null;
   }
+  const snapshot = snapshotLabel?.trim();
+  if (snapshot) return snapshot;
   return ARCHIVE_REASON_LABEL[reason as ArchiveReason] ?? reason;
 }

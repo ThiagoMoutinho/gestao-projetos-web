@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { APP_PAGE_WIDTH } from "@/components/layout/app-page";
 import { PageLoadError } from "@/components/page-load-error";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -81,7 +82,7 @@ type HomeProps = {
 
 export function HomeOverview({ name, todayLabel, today, rows, signals }: HomeProps) {
   return (
-    <div className="mx-auto flex w-full max-w-[90rem] min-w-0 flex-col gap-5">
+    <div className={cn(APP_PAGE_WIDTH, "flex flex-col gap-5")}>
       <HomeHeader name={name} todayLabel={todayLabel} />
       {rows.length === 0 ? (
         <DashboardSection title="Portfólio">
@@ -471,7 +472,7 @@ function CountPill({ children, tone = "neutral" }: { children: ReactNode; tone?:
 
 export function HomeOverviewError({ name, todayLabel, message }: { name: string; todayLabel: string; message: string }) {
   return (
-    <div className="mx-auto flex w-full max-w-[90rem] min-w-0 flex-col gap-5">
+    <div className={cn(APP_PAGE_WIDTH, "flex flex-col gap-5")}>
       <HomeHeader name={name} todayLabel={todayLabel} />
       <PageLoadError title="Não foi possível montar o painel" message={message} secondary={null} />
     </div>

@@ -23,4 +23,8 @@ milestoneId?: string;
  * @minLength 1
  */
 scheduleRequestId?: string;
+/**
+ * @minLength 1
+ */
+operationalEpisodeId?: string;
 };

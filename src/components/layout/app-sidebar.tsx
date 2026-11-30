@@ -47,6 +47,8 @@ import {
 } from "@/components/ui/combobox";
 import { PROJECT_STATUS_COLOR, projectStatusLabel } from "@/modules/projects/project-status";
 import { type AccessibleProject, useAccessibleProjects } from "./accessible-projects";
+import { useAdminCapabilities } from "@/modules/admin/use-admin-capabilities";
+
 import { APP_NAV_GROUPS, type AppNavChild, type AppNavItem } from "./app-nav";
 import { SidebarActiveIndicator } from "./sidebar-active-indicator";
 
@@ -324,10 +326,24 @@ function ProjectSwitcher({
 
   return (
     <>
-      {/* Recolhido: só o bloco com as iniciais (o nome fica acessível e no title). */}
+      {/* Recolhido: iniciais com tooltip do nome do projeto (ou orientação para selecionar). */}
       <div className="hidden justify-center group-data-[collapsible=icon]:flex">
-        <ProjectTile name={selected?.label ?? null} className="size-10" />
-        <span className="sr-only">{selected ? `Projeto selecionado: ${selected.label}` : "Nenhum projeto selecionado"}</span>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <span
+                tabIndex={0}
+                className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                aria-label={selected ? `Projeto selecionado: ${selected.label}` : "Nenhum projeto selecionado"}
+              />
+            }
+          >
+            <ProjectTile name={selected?.label ?? null} className="size-10" />
+          </TooltipTrigger>
+          <TooltipContent side="right" align="center" sideOffset={8} className="max-w-[16rem] text-left whitespace-normal break-words">
+            {selected ? selected.label : "Selecione um projeto para abrir Visão Geral, EAP e Cronograma"}
+          </TooltipContent>
+        </Tooltip>
       </div>
       <div className="group-data-[collapsible=icon]:hidden">
         <Combobox
@@ -393,9 +409,22 @@ export function AppSidebar({ className }: { className?: string }) {
   const eapOpen = tab === "eap";
   const scheduleOpen = tab === "cronograma";
   const { projects: accessible } = useAccessibleProjects();
+  const { canViewAdmin, loading: capsLoading } = useAdminCapabilities();
   const projects: SwitcherOption[] | null = useMemo(
     () => accessible?.map((project) => ({ value: project.id, label: project.name, status: project.status })) ?? null,
     [accessible],
+  );
+  const navGroups = useMemo(
+    () =>
+      APP_NAV_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.map((item) =>
+          item.href === "/administracao"
+            ? { ...item, enabled: !capsLoading && canViewAdmin }
+            : item,
+        ),
+      })),
+    [canViewAdmin, capsLoading],
   );
   const routeProject = pathname.match(/^\/projetos\/([^/]+)$/)?.[1];
   const currentProject = routeProject && projects?.some((project) => project.value === routeProject) ? routeProject : undefined;
@@ -407,7 +436,7 @@ export function AppSidebar({ className }: { className?: string }) {
       </SidebarHeader>
       <SidebarContent className="relative">
         <SidebarActiveIndicator />
-        {APP_NAV_GROUPS.map((group) => (
+        {navGroups.map((group) => (
           <Fragment key={group.label}>
             {group.label === "Gestão" ? <ProjectNav projectId={currentProject} eapOpen={eapOpen} scheduleOpen={scheduleOpen} /> : null}
             <SidebarGroup className={GROUP_DIVIDER}>
