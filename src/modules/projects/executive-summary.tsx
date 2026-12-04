@@ -560,7 +560,7 @@ function SummaryDrawerContent({
   const tabLabel =
     tab === "visao" ? "Visão geral" : tab === "entregas" ? "Entregas" : tab === "movimentacoes" ? "Movimentações" : "Validações";
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <DrawerNav
         wrapperRef={nav}
         label="Partes do painel"
@@ -573,9 +573,9 @@ function SummaryDrawerContent({
           { id: "validacoes", label: "Validações", icon: ShieldCheck },
         ]}
       />
-      <div key={tab} role="group" aria-label={tabLabel} className="motion-fade flex flex-col gap-4">
+      <div key={tab} role="group" aria-label={tabLabel} className="motion-fade flex flex-col gap-2.5">
         {tab === "visao" ? (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2.5">
             <DrawerCard
               icon={Gauge}
               title="Situação e progresso"

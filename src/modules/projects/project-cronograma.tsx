@@ -737,7 +737,7 @@ function HistoryCard({ history, onRetry }: { history: History; onRetry: () => vo
         iconClassName={SECTION_TONE.amber}
         eyebrow="Cronograma do projeto"
       >
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2.5">
           <DrawerNav
             label="Filtrar histórico por situação"
             active={filter}

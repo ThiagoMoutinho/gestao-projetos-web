@@ -9,7 +9,7 @@ import { meaningfulText } from "./field-display";
 import { CONTEXT_KEYS, fieldOf, LABELS } from "./institutional-about";
 import { parseSectors } from "./institutional-sectors";
 import type { Overview } from "./institutional-shared";
-import { DrawerCount as Count, DrawerEmpty, DrawerNav, DrawerSectionHead } from "./overview-detail-drawer";
+import { DrawerCard, DrawerCount as Count, DrawerEmpty, DrawerNav } from "./overview-detail-drawer";
 
 type TabId = "ficha" | "sistema" | "contexto" | "resultados";
 
@@ -25,50 +25,34 @@ const CONTEXT_ICON: Record<string, LucideIcon> = { PROBLEM: CircleAlert, PURPOSE
 
 const NOT_INFORMED = <DrawerEmpty />;
 
-/** Fato da ficha: ícone discreto, rótulo e valor em destaque. */
+/** Fato da ficha: rótulo e valor, no mesmo espírito dos fatos da EAP. */
 function Fact({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Icon className="size-3.5" aria-hidden="true" />
-        {label}
-      </dt>
-      <dd className="text-base leading-snug font-semibold break-words text-foreground">{children}</dd>
+    <div className="flex min-h-[84px] items-center gap-3 rounded-xl border border-border/80 bg-muted/20 p-3.5 dark:border-border dark:bg-muted/10">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20 ring-inset" aria-hidden="true">
+        <Icon className="size-4" />
+      </span>
+      <span className="min-w-0">
+        <span className="mb-1 block text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{label}</span>
+        <span className="block text-[13px] leading-snug font-semibold break-words text-foreground">{children}</span>
+      </span>
     </div>
   );
 }
 
-/** Superfície única de cada parte do painel: as seções ficam dentro dela, separadas por divisórias sutis (sem vários cartões). */
-function Surface({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1 overflow-hidden rounded-2xl border border-border/70 bg-card py-1 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-border">{children}</div>
-  );
-}
-
-/** Seção da superfície: cabeçalho padrão (ícone, título, legenda, contador) com separador e o conteúdo abaixo. */
-function Block({ icon, title, caption, aside, children }: { icon: LucideIcon; title: string; caption?: string; aside?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <section className="px-5 py-4">
-      <DrawerSectionHead icon={icon} title={title} caption={caption} aside={aside} />
-      {children}
-    </section>
-  );
-}
-
-/** Texto longo em markdown, com leitura confortável; campo vazio vira um aviso discreto. */
+/** Texto longo em markdown; campo vazio vira aviso discreto. */
 function Prose({ text }: { text: string | null }) {
   if (!text) return NOT_INFORMED;
   return (
-    <div className="max-w-prose text-sm leading-[1.8] text-foreground/90 [&_p]:mb-3 [&_p:last-child]:mb-0 [&_strong]:text-foreground">
+    <div className="max-w-prose text-[11.5px] leading-[1.65] text-foreground/80 [&_p]:mb-3 [&_p:last-child]:mb-0 [&_strong]:text-foreground">
       <RichText markdown={text} />
     </div>
   );
 }
 
 /**
- * Painel de detalhes do card "Sobre o projeto". Mostra uma parte por vez, a escolhida na barra fixa do topo (Ficha, Sistema,
- * Contexto ou Resultados). Cada parte é uma superfície única com seções e divisórias, no mesmo modelo do Resumo executivo. Os
- * textos vêm prontos do card (mesmos dados e regras), sem nova consulta.
+ * Painel de detalhes do card "Sobre o projeto". Mesmo casco visual dos detalhes da EAP: seções com faixa de título
+ * (`DrawerCard` / `EapSection`) e navegação por abas no topo.
  */
 export function AboutDrawerContent({ data, description, summary, expected }: { data: Overview; description: string | null; summary: string | null; expected: string[] }) {
   const nav = useRef<HTMLDivElement>(null);
@@ -76,7 +60,6 @@ export function AboutDrawerContent({ data, description, summary, expected }: { d
 
   function choose(id: string) {
     setTab(id as TabId);
-    // Cada parte começa no topo da área rolável.
     nav.current?.closest<HTMLElement>("[role=region]")?.scrollTo({ top: 0 });
   }
 
@@ -85,23 +68,28 @@ export function AboutDrawerContent({ data, description, summary, expected }: { d
   const company = meaningfulText(fieldOf(data, "RESPONSIBLE_COMPANY").published?.value);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <DrawerNav wrapperRef={nav} label="Partes do painel" active={tab} onSelect={choose} items={TABS.map(({ id, label, icon }) => ({ id, label, icon }))} />
 
-      <div key={tab} role="group" aria-label={TABS.find((item) => item.id === tab)?.label} className="motion-fade">
+      <div key={tab} role="group" aria-label={TABS.find((item) => item.id === tab)?.label} className="motion-fade flex flex-col gap-2.5">
         {tab === "ficha" ? (
-          <Surface>
-            <Block icon={Building2} title="Ficha institucional" caption="Quem solicitou e quem entrega.">
-              <dl className="grid gap-x-6 gap-y-4 rounded-xl bg-muted/40 px-5 py-4 dark:bg-muted/25 sm:grid-cols-2">
+          <>
+            <DrawerCard icon={Building2} title="Ficha institucional" caption="Quem solicitou e quem entrega.">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Fact icon={Building2} label={LABELS.REQUESTING_AREA}>
                   {area ?? NOT_INFORMED}
                 </Fact>
                 <Fact icon={Briefcase} label={LABELS.RESPONSIBLE_COMPANY}>
                   {company ?? NOT_INFORMED}
                 </Fact>
-              </dl>
-            </Block>
-            <Block icon={Users} title={LABELS.BENEFITED_SECTORS} caption="Áreas que usam o sistema." aside={sectors.length > 0 ? <Count value={sectors.length} /> : null}>
+              </div>
+            </DrawerCard>
+            <DrawerCard
+              icon={Users}
+              title={LABELS.BENEFITED_SECTORS}
+              caption="Áreas que usam o sistema."
+              aside={sectors.length > 0 ? <Count value={sectors.length} /> : null}
+            >
               {sectors.length > 0 ? (
                 <ul className="flex flex-wrap gap-2">
                   {sectors.map((sector) => (
@@ -113,36 +101,37 @@ export function AboutDrawerContent({ data, description, summary, expected }: { d
               ) : (
                 NOT_INFORMED
               )}
-            </Block>
-          </Surface>
+            </DrawerCard>
+          </>
         ) : null}
 
         {tab === "sistema" ? (
-          <Surface>
-            <Block icon={Info} title={LABELS.SYSTEM_DESCRIPTION} caption="O que é o sistema e como funciona.">
-              <Prose text={description} />
-            </Block>
-          </Surface>
+          <DrawerCard icon={Info} title={LABELS.SYSTEM_DESCRIPTION} caption="O que é o sistema e como funciona.">
+            <Prose text={description} />
+          </DrawerCard>
         ) : null}
 
         {tab === "contexto" ? (
-          <Surface>
-            {CONTEXT_KEYS.map((key) => (
-              <Block key={key} icon={CONTEXT_ICON[key] ?? FileText} title={LABELS[key]} caption={CONTEXT_CAPTION[key]}>
-                <Prose text={meaningfulText(fieldOf(data, key).published?.value)} />
-              </Block>
-            ))}
-          </Surface>
+          CONTEXT_KEYS.map((key) => (
+            <DrawerCard key={key} icon={CONTEXT_ICON[key] ?? FileText} title={LABELS[key]} caption={CONTEXT_CAPTION[key]}>
+              <Prose text={meaningfulText(fieldOf(data, key).published?.value)} />
+            </DrawerCard>
+          ))
         ) : null}
 
         {tab === "resultados" ? (
-          <Surface>
+          <>
             {summary ? (
-              <Block icon={FileText} title={LABELS.RESULTS_SUMMARY} caption="O que foi alcançado até agora.">
+              <DrawerCard icon={FileText} title={LABELS.RESULTS_SUMMARY} caption="O que foi alcançado até agora.">
                 <Prose text={summary} />
-              </Block>
+              </DrawerCard>
             ) : null}
-            <Block icon={Target} title="Principais resultados esperados" caption="Metas a acompanhar." aside={expected.length > 0 ? <Count value={expected.length} /> : null}>
+            <DrawerCard
+              icon={Target}
+              title="Principais resultados esperados"
+              caption="Metas a acompanhar."
+              aside={expected.length > 0 ? <Count value={expected.length} /> : null}
+            >
               {expected.length > 0 ? (
                 <ol className="flex flex-col gap-3">
                   {expected.map((text, index) => (
@@ -150,15 +139,15 @@ export function AboutDrawerContent({ data, description, summary, expected }: { d
                       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-status-done-soft text-xs font-semibold text-status-done-ink ring-1 ring-status-done/20 ring-inset" aria-hidden="true">
                         {index + 1}
                       </span>
-                      <p className="min-w-0 pt-0.5 text-sm leading-relaxed break-words text-foreground/90">{text}</p>
+                      <p className="min-w-0 pt-0.5 text-[11.5px] leading-relaxed break-words text-foreground/80">{text}</p>
                     </li>
                   ))}
                 </ol>
               ) : (
                 NOT_INFORMED
               )}
-            </Block>
-          </Surface>
+            </DrawerCard>
+          </>
         ) : null}
       </div>
     </div>

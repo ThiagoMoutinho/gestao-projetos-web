@@ -20,6 +20,12 @@ const KIND_TONE: Record<EapItemKind, string> = {
   milestone: "bg-status-validation-soft text-status-validation-ink ring-status-validation/30",
 };
 
+const KIND_EYEBROW: Record<EapItemKind, string> = {
+  phase: "text-primary",
+  task: "text-status-running-ink",
+  milestone: "text-status-validation-ink",
+};
+
 /** Estilo do quadradinho de ícone de cada tipo (usado também nas linhas e cartões da EAP). */
 export function eapKindTile(kind: EapItemKind) {
   return KIND_TONE[kind];
@@ -27,6 +33,10 @@ export function eapKindTile(kind: EapItemKind) {
 
 export function eapKindLabel(kind: EapItemKind) {
   return KIND_LABEL[kind];
+}
+
+export function eapKindIcon(kind: EapItemKind) {
+  return KIND_ICON[kind];
 }
 
 /** Cabeçalho fixo do painel: ícone do tipo, chamada (eyebrow), título e uma linha de aviso opcional. */
@@ -52,14 +62,15 @@ export function EapPanelHeader({
 }) {
   const Icon = icon ?? (kind ? KIND_ICON[kind] : Folder);
   const toneClass = tone ?? (kind ? KIND_TONE[kind] : KIND_TONE.phase);
+  const eyebrowClass = kind ? KIND_EYEBROW[kind] : "text-primary";
   return (
-    <header className="flex min-h-[112px] shrink-0 items-start justify-between gap-4 border-b border-border px-6 pt-5 pb-4">
+    <header className="flex min-h-[104px] shrink-0 items-start justify-between gap-4 border-b border-border/80 bg-muted/30 px-6 pt-5 pb-4 dark:border-border">
       <div className="flex min-w-0 items-start gap-3.5">
         <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl ring-1 ring-inset", toneClass)} aria-hidden="true">
           <Icon className="size-5" />
         </span>
-        <div className="min-w-0">
-          <span className="mb-2 block text-xs leading-none font-bold tracking-[0.12em] text-primary uppercase">{eyebrow}</span>
+        <div className="min-w-0 pt-0.5">
+          <span className={cn("mb-1.5 block text-[11px] leading-none font-bold tracking-[0.12em] uppercase", eyebrowClass)}>{eyebrow}</span>
           {title}
           {hint}
         </div>
@@ -69,10 +80,15 @@ export function EapPanelHeader({
   );
 }
 
-/** Faixa logo abaixo do cabeçalho: de que item se trata (código e tipo) e a situação dele. */
+/** Faixa logo abaixo do cabeçalho: código/tipo do item e a situação (sem repetir o ícone do cabeçalho). */
 export function EapContextStrip({ kind, code, badge, className }: { kind: EapItemKind; code: string; badge: ReactNode; className?: string }) {
   return (
-    <div className={cn("-mx-6 mb-4 flex items-center justify-between gap-3 border-b border-border bg-card px-6 py-3", className)}>
+    <div
+      className={cn(
+        "-mx-6 mb-4 flex items-center justify-between gap-3 border-b border-border/80 bg-card px-6 py-3 dark:border-border",
+        className,
+      )}
+    >
       <span className="min-w-0 truncate text-xs text-muted-foreground">
         Item da EAP · <strong className="font-semibold text-foreground">{code} · {KIND_LABEL[kind]}</strong>
       </span>
@@ -90,7 +106,7 @@ export function EapSection({
   children,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   aside?: ReactNode;
   tone?: "plain" | "accent";
   children: ReactNode;
@@ -99,14 +115,19 @@ export function EapSection({
   return (
     <section
       className={cn(
-        "mt-3 overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)]",
-        accent ? "border-primary/30" : "border-border",
+        "mt-3 overflow-hidden rounded-2xl border bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:shadow-none",
+        accent ? "border-primary/30" : "border-border/80 dark:border-border",
       )}
     >
-      <div className={cn("flex items-start justify-between gap-3 border-b px-5 py-3.5", accent ? "border-primary/15 bg-primary/5" : "border-border/70 bg-muted/40")}>
+      <div
+        className={cn(
+          "flex items-start justify-between gap-3 border-b px-5 py-3.5",
+          accent ? "border-primary/15 bg-primary/5" : "border-border/60 bg-muted/35 dark:border-border dark:bg-muted/20",
+        )}
+      >
         <div className="min-w-0">
-          <strong className="block text-[13.5px] text-foreground">{title}</strong>
-          <span className="mt-0.5 block text-xs text-muted-foreground">{subtitle}</span>
+          <strong className="block text-[13.5px] leading-snug text-foreground">{title}</strong>
+          {subtitle ? <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{subtitle}</span> : null}
         </div>
         {aside}
       </div>

@@ -56,9 +56,9 @@ export function ToneBadge({ tone, children, title }: { tone: Tone; children: Rea
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-x-6 max-sm:flex-col max-sm:items-start max-sm:gap-0.5">
-      <dt className="shrink-0 text-xs text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-sm font-semibold break-words text-foreground sm:text-right">{children}</dd>
+    <div className="min-w-0">
+      <dt className="text-[11px] font-medium text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-[13px] font-semibold break-words text-foreground">{children}</dd>
     </div>
   );
 }
@@ -108,7 +108,7 @@ function SheetBody({ record }: { record: DeliveryRecord }) {
   const [tab, setTab] = useState<Tab>("geral");
   const { version } = record;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <DrawerNav
         label="Partes da entrega"
         active={tab}
@@ -119,7 +119,7 @@ function SheetBody({ record }: { record: DeliveryRecord }) {
           { id: "historico", label: "Histórico", icon: History },
         ]}
       />
-      <div key={tab} role="group" aria-label={tab === "geral" ? "Visão geral" : tab === "checklist" ? "Checklist" : "Histórico"} className="motion-fade flex flex-col gap-4">
+      <div key={tab} role="group" aria-label={tab === "geral" ? "Visão geral" : tab === "checklist" ? "Checklist" : "Histórico"} className="motion-fade flex flex-col gap-2.5">
         {tab === "geral" ? <Overview record={record} /> : null}
         {tab === "checklist" ? <Checklist record={record} /> : null}
         {tab === "historico" ? <HistoryTab record={record} /> : null}
@@ -140,9 +140,9 @@ function Overview({ record }: { record: DeliveryRecord }) {
     { label: "Rejeitados", value: c.rejected, tone: "danger" },
   ];
   return (
-    <>
+    <div className="flex flex-col gap-2.5">
       <DrawerCard icon={Info} title="Informações da entrega">
-        <dl className="flex flex-col gap-3">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
           <Row label="Projeto">{record.projectName}</Row>
           <Row label="Fornecedor">{record.suppliers.length > 0 ? record.suppliers.join(", ") : <span className="font-normal text-muted-foreground">Não informado</span>}</Row>
           <Row label="Natureza">{NATURE_LABEL[record.nature]}</Row>
@@ -159,7 +159,7 @@ function Overview({ record }: { record: DeliveryRecord }) {
             </span>
           </Row>
           <Row label="Rodadas de avaliação">{version.rounds}</Row>
-          {version.notes ? <Row label="Observações">{version.notes}</Row> : null}
+          {version.notes ? <div className="sm:col-span-2"><Row label="Observações">{version.notes}</Row></div> : null}
         </dl>
       </DrawerCard>
 
@@ -196,7 +196,7 @@ function Overview({ record }: { record: DeliveryRecord }) {
           </div>
         ) : null}
       </DrawerCard>
-    </>
+    </div>
   );
 }
 
@@ -207,12 +207,12 @@ function Checklist({ record }: { record: DeliveryRecord }) {
       {items.length === 0 ? (
         <DrawerEmpty>Esta entrega não tem documentos no checklist.</DrawerEmpty>
       ) : (
-        <ul className="flex flex-col gap-5">
+        <ul className="divide-y divide-border/70 dark:divide-border">
           {items.map((item) => {
             const info = ITEM_STATUS[item.status];
             const evidence = evidenceDisplay(item.evidenceKind as EvidenceKind | null, item.evidenceRef);
             return (
-              <li key={item.id} className="flex min-w-0 flex-col gap-1.5">
+              <li key={item.id} className="flex min-w-0 flex-col gap-1.5 py-3.5 first:pt-0 last:pb-0">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm leading-snug font-semibold break-words text-foreground">{item.title}</p>

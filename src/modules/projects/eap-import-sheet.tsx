@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Check, Download, FileSpreadsheet,
 import { useRef, useState, type DragEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api/fetcher";
@@ -17,6 +17,7 @@ import { formatCivilDate } from "./eap-date-field";
 import { IMPORT_RULES, rowsFromTable, type ImportRow } from "./eap-import";
 import { downloadImportTemplate, readImportTable } from "./eap-import-file";
 import { civilDateInput } from "./eap-present";
+import { EapPanelHeader, EapSection } from "./eap-ui";
 
 type Step = "upload" | "preview" | "confirm";
 
@@ -137,84 +138,91 @@ export function EapImportSheet({
       <SheetContent
         showCloseButton={false}
         overlayClassName="bg-[rgba(13,25,42,0.2)] supports-backdrop-filter:backdrop-blur-[1px]"
-        className="w-full gap-0 overflow-hidden bg-card p-0 shadow-[0_18px_48px_rgba(16,24,40,0.16)] data-[side=right]:w-full data-[side=right]:sm:max-w-[min(920px,94vw)]"
+        className="w-full gap-0 overflow-hidden bg-card p-0 shadow-[0_18px_48px_rgba(16,24,40,0.16)] ease-out motion-reduce:transition-none data-[side=right]:w-full data-[side=right]:sm:max-w-[min(920px,94vw)]"
       >
         <div className="flex h-full min-h-0 flex-col">
-          <header className="flex items-start justify-between gap-[15px] border-b border-border px-[22px] pt-6 pb-[18px]">
-            <div className="min-w-0">
-              <span className="mb-[9px] block text-xs leading-none font-bold tracking-[0.12em] text-primary uppercase">Importação da EAP</span>
-              <SheetTitle className="text-[17px] leading-[1.35] font-semibold text-foreground">Importar EAP por planilha</SheetTitle>
-              <ol className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold" aria-label="Etapas da importação">
-                {STEPS.map((item, index) => {
-                  const current = STEPS.findIndex((entry) => entry.id === step);
-                  return (
-                    <li key={item.id} className="flex items-center gap-2" aria-current={item.id === step ? "step" : undefined}>
-                      <span
-                        className={cn(
-                          "flex items-center gap-1.5 rounded-full px-2.5 py-1 transition-colors duration-300",
-                          index === current ? "bg-primary text-primary-foreground" : index < current ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
-                        )}
-                      >
-                        {index < current ? <Check className="size-3" aria-hidden="true" /> : <span>{index + 1}</span>}
-                        {item.label}
-                      </span>
-                      {index < STEPS.length - 1 ? <ArrowRight className="size-3 text-input" aria-hidden="true" /> : null}
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="Fechar painel" disabled={busy === "importing"} onClick={close}>
-              <X />
-            </Button>
-          </header>
+          <EapPanelHeader
+            icon={FileSpreadsheet}
+            tone="bg-primary/12 text-primary ring-primary/25"
+            eyebrow="Importação da EAP"
+            title={<SheetTitle className="max-w-[520px] truncate text-[19px] leading-[1.35] font-semibold text-foreground">Importar EAP por planilha</SheetTitle>}
+            hint={
+              <>
+                <SheetDescription className="sr-only">Importação da EAP por planilha em três etapas.</SheetDescription>
+                <ol className="mt-2.5 flex flex-wrap items-center gap-2 text-xs font-semibold" aria-label="Etapas da importação">
+                  {STEPS.map((item, index) => {
+                    const current = STEPS.findIndex((entry) => entry.id === step);
+                    return (
+                      <li key={item.id} className="flex items-center gap-2" aria-current={item.id === step ? "step" : undefined}>
+                        <span
+                          className={cn(
+                            "flex items-center gap-1.5 rounded-full px-2.5 py-1 transition-colors duration-300 motion-reduce:transition-none",
+                            index === current ? "bg-primary text-primary-foreground" : index < current ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
+                          )}
+                        >
+                          {index < current ? <Check className="size-3" aria-hidden="true" /> : <span>{index + 1}</span>}
+                          {item.label}
+                        </span>
+                        {index < STEPS.length - 1 ? <ArrowRight className="size-3 text-input" aria-hidden="true" /> : null}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </>
+            }
+            actions={
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Fechar painel" disabled={busy === "importing"} onClick={close}>
+                <X />
+              </Button>
+            }
+          />
 
-          <div className="min-h-0 flex-1 overflow-y-auto bg-muted/50 px-6 py-5">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/50 px-6 py-5">
 
             {step === "upload" ? (
-              <div key="upload" className="motion-fade flex flex-col gap-4">
+              <div key="upload" className="motion-fade flex flex-col gap-2.5 [&>section]:mt-0">
                 {busy === "reading" ? (
-                  <div className="flex flex-col gap-3 rounded-[10px] border border-border bg-card p-5" role="status">
-                    <span className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                      <Spinner className="size-4" /> Lendo e validando {fileName}…
-                    </span>
-                    <Skeleton className="h-8 w-full rounded-[7px]" />
-                    <Skeleton className="h-8 w-full rounded-[7px]" />
-                    <Skeleton className="h-8 w-2/3 rounded-[7px]" />
-                  </div>
+                  <EapSection title="Lendo planilha" subtitle={fileName ? `Validando ${fileName}` : "Validando arquivo"}>
+                    <div className="flex flex-col gap-3" role="status">
+                      <span className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                        <Spinner className="size-4" /> Lendo e validando…
+                      </span>
+                      <Skeleton className="h-8 w-full rounded-[7px]" />
+                      <Skeleton className="h-8 w-full rounded-[7px]" />
+                      <Skeleton className="h-8 w-2/3 rounded-[7px]" />
+                    </div>
+                  </EapSection>
                 ) : (
-                  <label
-                    onDragOver={(event) => {
-                      event.preventDefault();
-                      setDragging(true);
-                    }}
-                    onDragLeave={() => setDragging(false)}
-                    onDrop={onDrop}
-                    className={cn(
-                      "flex cursor-pointer flex-col items-center gap-2 rounded-[10px] border-2 border-dashed bg-card px-6 py-10 text-center transition-colors duration-200",
-                      dragging ? "border-primary bg-primary/5" : "border-input hover:border-primary/50",
-                    )}
-                  >
-                    <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
-                      <Upload className="size-5" aria-hidden="true" />
-                    </span>
-                    <strong className="text-xs text-foreground">Arraste a planilha ou clique para escolher</strong>
-                    <span className="text-xs text-muted-foreground">Arquivos .xlsx ou .csv, até 5 MB e 500 linhas</span>
-                    <input
-                      ref={inputRef}
-                      type="file"
-                      accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
-                      className="sr-only"
-                      onChange={(event) => void handleFile(event.target.files?.[0])}
-                    />
-                  </label>
+                  <EapSection title="Enviar planilha" subtitle="Arquivos .xlsx ou .csv, até 5 MB e 500 linhas">
+                    <label
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        setDragging(true);
+                      }}
+                      onDragLeave={() => setDragging(false)}
+                      onDrop={onDrop}
+                      className={cn(
+                        "flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors duration-200",
+                        dragging ? "border-primary bg-primary/5" : "border-input hover:border-primary/50",
+                      )}
+                    >
+                      <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        <Upload className="size-5" aria-hidden="true" />
+                      </span>
+                      <strong className="text-xs text-foreground">Arraste a planilha ou clique para escolher</strong>
+                      <span className="text-xs text-muted-foreground">.xlsx ou .csv</span>
+                      <input
+                        ref={inputRef}
+                        type="file"
+                        accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                        className="sr-only"
+                        onChange={(event) => void handleFile(event.target.files?.[0])}
+                      />
+                    </label>
+                  </EapSection>
                 )}
-                <section className="rounded-[10px] border border-border bg-card p-4">
-                  <h3 className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                    <FileSpreadsheet className="size-4 text-status-done-ink" aria-hidden="true" /> Modelo padrão
-                  </h3>
-                  <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-xs leading-relaxed text-foreground/80">
-                    <li>Uma linha por item: fase com código 1, 2…; tarefas e marcos da fase com 1.1, 1.2…</li>
+                <EapSection title="Modelo padrão" subtitle="Uma linha por item: fase 1, 2…; tarefas e marcos 1.1, 1.2…">
+                  <ul className="flex list-disc flex-col gap-1 pl-5 text-[11.5px] leading-relaxed text-foreground/80">
                     {IMPORT_RULES.slice(0, 4).map((rule) => (
                       <li key={rule}>{rule}</li>
                     ))}
@@ -227,12 +235,12 @@ export function EapImportSheet({
                       <Download className="size-3.5" aria-hidden="true" /> Modelo .csv
                     </Button>
                   </div>
-                </section>
+                </EapSection>
               </div>
             ) : null}
 
             {step === "preview" && result ? (
-              <div key="preview" className="motion-fade flex flex-col gap-4">
+              <div key="preview" className="motion-fade flex flex-col gap-2.5 [&>section]:mt-0">
                 <Summary result={result} fileName={fileName} />
                 {result.errors.length > 0 ? (
                   <section role="alert" className="rounded-[10px] border border-status-critical/40 bg-status-critical-soft p-4">
@@ -274,11 +282,10 @@ export function EapImportSheet({
             ) : null}
 
             {step === "confirm" && result ? (
-              <div key="confirm" className="motion-fade flex flex-col gap-4">
+              <div key="confirm" className="motion-fade flex flex-col gap-2.5 [&>section]:mt-0">
                 <Summary result={result} fileName={fileName} />
-                <section className="rounded-[10px] border border-border bg-card p-4 text-xs leading-relaxed text-foreground/80">
-                  <h3 className="mb-2 text-xs font-semibold text-foreground">Confirme a importação</h3>
-                  <ul className="flex list-disc flex-col gap-1 pl-5">
+                <EapSection title="Confirme a importação" subtitle="Revise o resumo antes de gravar na EAP.">
+                  <ul className="flex list-disc flex-col gap-1 pl-5 text-[11.5px] leading-relaxed text-foreground/80">
                     <li>
                       Serão criadas {result.summary.phases} fase(s), {result.summary.tasks} tarefa(s) e {result.summary.milestones} marco(s) nesta EAP, que está vazia.
                     </li>
@@ -286,12 +293,12 @@ export function EapImportSheet({
                     {result.warnings.length > 0 ? <li>Há {result.warnings.length} aviso(s) de itens fora do período da fase; a divergência ficará sinalizada na EAP.</li> : null}
                     <li>Todos os itens são gravados de uma vez; se algo falhar, nada é gravado. A importação fica registrada no histórico do projeto.</li>
                   </ul>
-                </section>
+                </EapSection>
               </div>
             ) : null}
           </div>
 
-          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-[7px] border-t border-border bg-card px-6 py-3 sm:min-h-[66px]">
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/80 bg-card px-6 py-3 dark:border-border sm:min-h-[66px]">
             {step === "upload" ? (
               <Button type="button" variant="outline" className={secondaryButton} disabled={busy !== null} onClick={close}>
                 Cancelar
@@ -333,12 +340,11 @@ function Summary({ result, fileName }: { result: ImportEap200; fileName: string 
     { label: "Marcos", value: result.summary.milestones, icon: <Flag className="size-4" aria-hidden="true" />, tone: "bg-status-validation-soft text-status-validation-ink" },
   ];
   return (
-    <div className="flex flex-col gap-2">
-      {fileName ? <span className="truncate text-xs text-muted-foreground">Arquivo: <strong className="text-foreground">{fileName}</strong></span> : null}
-      <div className="grid grid-cols-3 gap-2">
+    <EapSection title="Resumo da planilha" subtitle={fileName ? `Arquivo: ${fileName}` : undefined}>
+      <div className="grid grid-cols-3 gap-2.5">
         {cards.map((card) => (
-          <div key={card.label} className="flex items-center gap-2.5 rounded-[10px] border border-border bg-card p-3">
-            <span className={cn("flex size-8 items-center justify-center rounded-[7px]", card.tone)}>{card.icon}</span>
+          <div key={card.label} className="flex items-center gap-2.5 rounded-xl border border-border/80 bg-muted/20 p-3 dark:border-border dark:bg-muted/10">
+            <span className={cn("flex size-8 items-center justify-center rounded-xl ring-1 ring-inset ring-black/5", card.tone)}>{card.icon}</span>
             <span>
               <strong className="block text-[15px] leading-none text-foreground">{card.value}</strong>
               <span className="text-xs text-muted-foreground">{card.label}</span>
@@ -346,55 +352,57 @@ function Summary({ result, fileName }: { result: ImportEap200; fileName: string 
           </div>
         ))}
       </div>
-    </div>
+    </EapSection>
   );
 }
 
 function PreviewTable({ result, errorLines }: { result: ImportEap200; errorLines: Set<number> }) {
   const date = (value: string | null) => (value ? formatCivilDate(civilDateInput(value)) : "—");
   return (
-    <div className="relative overflow-x-auto rounded-[10px] border border-border bg-card">
-      <table className="w-full min-w-[680px] text-left text-xs">
-        <thead className="bg-muted/50 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase">
-          <tr>
-            <th className="px-3 py-2">Linha</th>
-            <th className="px-3 py-2">Código</th>
-            <th className="px-3 py-2">Tipo</th>
-            <th className="px-3 py-2">Nome</th>
-            <th className="px-3 py-2">Responsável</th>
-            <th className="px-3 py-2">Início</th>
-            <th className="px-3 py-2">Término</th>
-          </tr>
-        </thead>
-        <tbody>
-          {result.items.map((item) => (
-            <tr key={`${item.line}-${item.code}`} className={cn("border-t border-border/60", errorLines.has(item.line) ? "bg-status-critical-soft" : item.kind === "PHASE" ? "bg-muted/50" : "")}>
-              <td className="px-3 py-2 text-muted-foreground">{item.line}</td>
-              <td className="px-3 py-2 whitespace-nowrap">
-                <span className="font-semibold text-foreground">{item.finalCode}</span>
-                {item.finalCode !== item.code ? <span className="ml-1 text-muted-foreground">(planilha {item.code})</span> : null}
-              </td>
-              <td className="px-3 py-2">{KIND_LABEL[item.kind]}</td>
-              <td className={cn("px-3 py-2 text-foreground", item.kind === "PHASE" ? "font-semibold" : "pl-6")}>{item.name}</td>
-              <td className="px-3 py-2 text-foreground/80">
-                {item.responsibleName ?? "—"}
-                {item.reviewerName ? <span className="block text-xs text-muted-foreground">Valida: {item.reviewerName}</span> : null}
-              </td>
-              <td className="px-3 py-2 whitespace-nowrap">{date(item.plannedStartAt)}</td>
-              <td className="px-3 py-2 whitespace-nowrap">
-                {date(item.plannedEndAt)}
-                {item.kind === "PHASE" && (item.consolidatedStartAt || item.consolidatedEndAt) ? (
-                  <span className="block text-xs text-muted-foreground">
-                    Itens: {date(item.consolidatedStartAt)} a {date(item.consolidatedEndAt)}
-                  </span>
-                ) : null}
-              </td>
+    <EapSection title="Itens reconhecidos" subtitle={`${result.items.length} linha(s) na pré-visualização`}>
+      <div className="relative -mx-5 -mb-5 overflow-x-auto">
+        <table className="w-full min-w-[680px] text-left text-xs">
+          <thead className="border-y border-border/60 bg-muted/40 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase dark:border-border">
+            <tr>
+              <th className="px-5 py-2.5">Linha</th>
+              <th className="px-3 py-2.5">Código</th>
+              <th className="px-3 py-2.5">Tipo</th>
+              <th className="px-3 py-2.5">Nome</th>
+              <th className="px-3 py-2.5">Responsável</th>
+              <th className="px-3 py-2.5">Início</th>
+              <th className="px-5 py-2.5">Término</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {result.items.length === 0 ? <p className="px-3 py-4 text-xs text-muted-foreground">Nenhum item reconhecido na planilha.</p> : null}
-    </div>
+          </thead>
+          <tbody>
+            {result.items.map((item) => (
+              <tr key={`${item.line}-${item.code}`} className={cn("border-t border-border/60", errorLines.has(item.line) ? "bg-status-critical-soft" : item.kind === "PHASE" ? "bg-muted/40" : "")}>
+                <td className="px-5 py-2 text-muted-foreground">{item.line}</td>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  <span className="font-semibold text-foreground">{item.finalCode}</span>
+                  {item.finalCode !== item.code ? <span className="ml-1 text-muted-foreground">(planilha {item.code})</span> : null}
+                </td>
+                <td className="px-3 py-2">{KIND_LABEL[item.kind]}</td>
+                <td className={cn("px-3 py-2 text-foreground", item.kind === "PHASE" ? "font-semibold" : "pl-6")}>{item.name}</td>
+                <td className="px-3 py-2 text-foreground/80">
+                  {item.responsibleName ?? "—"}
+                  {item.reviewerName ? <span className="block text-xs text-muted-foreground">Valida: {item.reviewerName}</span> : null}
+                </td>
+                <td className="px-3 py-2 whitespace-nowrap">{date(item.plannedStartAt)}</td>
+                <td className="px-5 py-2 whitespace-nowrap">
+                  {date(item.plannedEndAt)}
+                  {item.kind === "PHASE" && (item.consolidatedStartAt || item.consolidatedEndAt) ? (
+                    <span className="block text-xs text-muted-foreground">
+                      Itens: {date(item.consolidatedStartAt)} a {date(item.consolidatedEndAt)}
+                    </span>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {result.items.length === 0 ? <p className="px-5 py-4 text-xs text-muted-foreground">Nenhum item reconhecido na planilha.</p> : null}
+      </div>
+    </EapSection>
   );
 }
 

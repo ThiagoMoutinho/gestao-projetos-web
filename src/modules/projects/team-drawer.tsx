@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import type { ProjectMemberView } from "./eap-present";
-import { DrawerChip } from "./overview-detail-drawer";
+import { DrawerCard, DrawerCount } from "./overview-detail-drawer";
 import { PersonAvatar } from "./planning-overview";
 
 type RoleVisual = { icon: LucideIcon; tone: string };
@@ -96,7 +96,7 @@ function RoleBadges({ roles, className }: { roles: RoleTag[]; className?: string
 
 function PersonRow({ person }: { person: Person }) {
   return (
-    <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5">
+    <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-3">
       <PersonAvatar name={person.name} className="size-10 text-xs" />
       <div className="min-w-[10rem] flex-1">
         <p className="truncate text-sm font-semibold text-foreground">{person.name}</p>
@@ -118,17 +118,21 @@ function PersonRow({ person }: { person: Person }) {
 export function TeamDrawerContent({ members }: { members: ProjectMemberView[] }) {
   const people = useMemo(() => groupPeople(members), [members]);
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex justify-end">
-        <DrawerChip icon={Users}>
-          <span className="font-semibold text-foreground">{people.length}</span> {people.length === 1 ? "participante" : "participantes"}
-        </DrawerChip>
-      </div>
-      <ul className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/70 bg-card dark:divide-border dark:border-border">
-        {people.map((person) => (
-          <PersonRow key={person.userId} person={person} />
-        ))}
-      </ul>
-    </div>
+    <DrawerCard
+      icon={Users}
+      title="Participantes"
+      caption={people.length === 1 ? "Uma pessoa vinculada ao projeto." : "Pessoas vinculadas ao projeto, com papéis e contato."}
+      aside={<DrawerCount value={people.length} />}
+    >
+      {people.length === 0 ? (
+        <p className="text-[11.5px] text-muted-foreground">Nenhum participante vinculado.</p>
+      ) : (
+        <ul className="-mx-5 -my-5 divide-y divide-border/70 dark:divide-border">
+          {people.map((person) => (
+            <PersonRow key={person.userId} person={person} />
+          ))}
+        </ul>
+      )}
+    </DrawerCard>
   );
 }

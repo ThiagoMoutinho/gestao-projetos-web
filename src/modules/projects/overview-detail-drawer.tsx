@@ -10,10 +10,10 @@ import { cn } from "@/lib/utils";
 import { EapPanelHeader, EapSection } from "./eap-ui";
 
 /**
- * Peças visuais compartilhadas pelos Sheets da Visão Geral.
- * Referência oficial de linguagem: Sheet da Linha do tempo (`project-timeline-card.tsx`) —
- * `DrawerNav` + `DrawerCard` (p-6), ícone suave, título/descrição, badge e divisores entre registros.
- * O casco do painel segue a EAP (`EapPanelHeader`, corpo `bg-muted/50`).
+ * Peças visuais compartilhadas pelos Sheets da Visão Geral e correlatos.
+ * Casco do painel: mesmo da EAP (`EapPanelHeader`, corpo `bg-muted/50`).
+ * Cartões internos: mesma linguagem das seções da EAP (`EapSection`) — faixa de título + corpo.
+ * Referência de composição: Linha do tempo (`DrawerNav` + `DrawerCard`).
  */
 export function DrawerChip({
   icon: Icon,
@@ -41,41 +41,36 @@ export function DrawerChip({
   );
 }
 
-/** Cartão de conteúdo do Sheet (padrão Linha do tempo / Visão Geral): cabeçalho com ícone em superfície suave, título e, à direita, um detalhe opcional. */
+/**
+ * Cartão de conteúdo do Sheet: o mesmo casco das seções da EAP (`EapSection`) — faixa de título + corpo, sem ícone na faixa
+ * (o ícone do sheet fica só no `EapPanelHeader`). A prop `icon` permanece opcional por compatibilidade com os usos atuais.
+ */
 export function DrawerCard({
-  icon: Icon,
+  icon: _Icon,
   title,
+  caption,
   aside,
   children,
   className,
-  divided = true,
 }: {
-  icon: ComponentType<{ className?: string }>;
+  icon?: ComponentType<{ className?: string }>;
   title: string;
+  caption?: string;
   aside?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
-  /** Linha separadora entre o cabeçalho (ícone e título) e o conteúdo; padrão em todos os cartões (`false` a remove). */
-  divided?: boolean;
 }) {
   return (
-    <section className={cn("rounded-2xl border border-border/70 bg-card p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-border", className)}>
-      <header className={cn("flex items-center gap-3", divided ? "mb-4 border-b border-border/60 pb-4 dark:border-border" : "mb-3.5")}>
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20 ring-inset" aria-hidden="true">
-          <Icon className="size-4.5" />
-        </span>
-        <h3 className="min-w-0 flex-1 text-sm font-semibold text-foreground">{title}</h3>
-        {aside}
-      </header>
-      {children}
-    </section>
+    <div className={cn("[&>section]:mt-0", className)}>
+      <EapSection title={title} subtitle={caption} aside={aside}>
+        {children}
+      </EapSection>
+    </div>
   );
 }
 
 /**
- * Cabeçalho padrão de seção dos painéis da Visão Geral: ícone em superfície suave, título, legenda curta e um detalhe à direita
- * (contador, status), com a linha separadora entre ele e o conteúdo. Usado dentro de uma superfície única (Sobre o projeto e
- * Resumo executivo); o `DrawerCard` traz o mesmo cabeçalho para os cartões.
+ * Cabeçalho de seção em superfície única (Sobre o projeto / Resumo): tipografia alinhada à EAP.
  */
 export function DrawerSectionHead({
   icon: Icon,
@@ -94,15 +89,15 @@ export function DrawerSectionHead({
   divided?: boolean;
 }) {
   return (
-    <header className={cn("mb-4 flex items-center gap-3", divided && "border-b border-border/60 pb-4 dark:border-border")}>
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 ring-inset" aria-hidden="true">
-        <Icon className="size-[18px]" />
+    <header className={cn("mb-4 flex items-start gap-3", divided && "border-b border-border/60 pb-3.5 dark:border-border")}>
+      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 ring-inset" aria-hidden="true">
+        <Icon className="size-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <h3 id={id} className="text-[15px] leading-tight font-semibold text-foreground">
+        <h3 id={id} className="text-[13.5px] leading-snug font-semibold text-foreground">
           {title}
         </h3>
-        {caption ? <p className="mt-0.5 text-xs text-muted-foreground">{caption}</p> : null}
+        {caption ? <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{caption}</p> : null}
       </div>
       {aside}
     </header>
@@ -140,7 +135,7 @@ export function DrawerNav({
   wrapperRef?: React.Ref<HTMLDivElement>;
 }) {
   return (
-    <div ref={wrapperRef} className="sticky -top-5 z-20 -mx-6 -mt-5 border-b border-border bg-card px-6 py-2.5">
+    <div ref={wrapperRef} className="sticky -top-5 z-20 -mx-6 -mt-5 border-b border-border/80 bg-card px-6 py-2.5 dark:border-border">
       <nav aria-label={label} className="flex flex-wrap gap-1">
         {items.map(({ id, label: text, icon: Icon, count }) => (
           <button
@@ -236,11 +231,18 @@ export function OverviewDetailDrawer({
               </SheetClose>
             }
           />
-          {meta ? <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-card px-6 py-3">{meta}</div> : null}
-          <div tabIndex={0} role="region" aria-label={`Detalhes: ${title}`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/50 px-6 py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset">
+          {meta ? (
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/80 bg-card px-6 py-3 dark:border-border">{meta}</div>
+          ) : null}
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label={`Detalhes: ${title}`}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/50 px-6 py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+          >
             {children}
           </div>
-          {footer ? <footer className="shrink-0 border-t border-border bg-card px-6 py-3">{footer}</footer> : null}
+          {footer ? <footer className="shrink-0 border-t border-border/80 bg-card px-6 py-3 dark:border-border">{footer}</footer> : null}
         </div>
       </SheetContent>
     </Sheet>

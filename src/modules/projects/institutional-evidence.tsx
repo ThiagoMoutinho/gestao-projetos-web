@@ -387,7 +387,7 @@ export function EvidencesAndTickets({
           title: "Evidências do projeto",
           description: "Documentos, atas, relatórios e chamados do projeto.",
           content: (
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2.5">
               {evidences.length > 0 ? (
                 <DrawerNav
                   label="Filtrar evidências por tipo"
@@ -404,13 +404,13 @@ export function EvidencesAndTickets({
                     .filter((item) => item.id === "ALL" || item.id === filter || item.count > 0)}
                 />
               ) : null}
-              <DrawerCard icon={Ticket2} title="Chamados" className="p-6">
+              <DrawerCard icon={Ticket2} title="Chamados">
                 <dl className="grid gap-x-6 gap-y-4 rounded-xl bg-muted/40 px-5 py-4 dark:bg-muted/25 sm:grid-cols-2">
                   <Ticket label="Chamado de origem" ticket={data.origin.glpiTicket} />
                   <Ticket label="Chamado do PMO" ticket={data.origin.pmoGlpiTicket} />
                 </dl>
               </DrawerCard>
-              <DrawerCard icon={FileText} title="Evidências" aside={<DrawerCount value={visible.length} />} className="p-6">
+              <DrawerCard icon={FileText} title="Evidências" aside={<DrawerCount value={visible.length} />}>
                 {visible.length === 0 ? (
                   <DrawerEmpty>{evidences.length === 0 ? "Nenhuma evidência registrada no projeto." : "Nenhuma evidência neste filtro."}</DrawerEmpty>
                 ) : (

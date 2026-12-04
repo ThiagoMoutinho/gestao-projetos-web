@@ -41,7 +41,7 @@ import { Reveal } from "./eap-reveal";
 import { basisToPercent, formatBasis, milestoneDelayReason, milestoneIsOverdue, phaseIsOverdue, phaseProgress, progressLabel, taskIsOverdue, vigenteText } from "./eap-progress";
 import { EapStatusBadge, milestoneStatusKind, phaseStatusKind, taskStatusKind, type EapStatusKind } from "./eap-status-badge";
 import type { EapSelection } from "./eap-selection";
-import { EapContextStrip, EapPanelHeader } from "./eap-ui";
+import { EapContextStrip, EapPanelHeader, EapSection } from "./eap-ui";
 const PERCENT_OPTIONS = [25, 50, 75, 90, 100];
 
 export function EapDetail({
@@ -171,9 +171,9 @@ export function EapDetail({
           </div>
         }
       />
-      <div key={editing ? "edit" : "view"} className={cn("motion-fade min-h-0 flex-1 overflow-y-auto bg-muted/50 px-6 pb-6", !editing && "[&_.text-xs]:text-[11.5px]")}>
+      <div key={editing ? "edit" : "view"} className={cn("motion-fade min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/50 px-6 pb-6", !editing && "[&_.text-xs]:text-[11.5px]")}>
         {confirmCancel || pending ? (
-          <div role="alert" className="mt-3 mb-3 flex items-start gap-2.5 rounded-[9px] border border-status-attention/50 bg-status-attention-soft p-3 text-status-attention-ink">
+          <div role="alert" className="mt-3 mb-3 flex items-start gap-2.5 rounded-xl border border-status-attention/50 bg-status-attention-soft p-3.5 text-status-attention-ink">
             <AlertTriangle className="mt-px size-4 shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="text-xs leading-[1.45] font-semibold">Há alterações não salvas neste item.</p>
@@ -254,7 +254,7 @@ export function EapDetail({
           <p className={paragraph}>Este item não está mais na EAP carregada.</p>
         )}
       </div>
-      <footer className={cn("flex shrink-0 items-center justify-end gap-[7px] border-t border-border bg-card px-6", editing ? "h-[74px]" : "h-[72px]")}>
+      <footer className={cn("flex shrink-0 items-center justify-end gap-2 border-t border-border/80 bg-card px-6 dark:border-border", editing ? "min-h-[74px] py-3" : "min-h-[72px] py-3")}>
         {editing ? (
           <>
             <Button type="button" variant="outline" className={secondaryButton} onClick={cancelEdit}>
@@ -346,26 +346,28 @@ function PhaseDetail({
         <p className={paragraph}>{phase.description?.trim() || "Nenhuma descrição registrada."}</p>
       </Section>
       {progress.kind === "value" ? (
-        <Section label="Andamento consolidado" extra={<strong className="text-[11.5px] text-primary">{formatBasis(progress.basisPoints)}%</strong>}>
+        <Section
+          label="Andamento consolidado"
+          subtitle="Calculado a partir das tarefas concluídas e marcos formalmente aceitos"
+          extra={<strong className="text-[11.5px] text-primary">{formatBasis(progress.basisPoints)}%</strong>}
+        >
           <Progress
             value={basisToPercent(progress.basisPoints)}
             aria-label="Andamento consolidado da fase"
             className={progressClass}
           />
-          <span className="mt-[9px] block text-[11.5px] leading-normal text-muted-foreground">Calculado a partir das tarefas concluídas e marcos formalmente aceitos.</span>
         </Section>
       ) : (
-        <div className="my-4 flex items-start gap-2.5 rounded-lg border border-border bg-muted/50 p-[13px] text-foreground/80">
-          <Info className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span>
-            <strong className="mb-[3px] block text-[11.5px]">{progressLabel(progress)}</strong>
-            <span className="block text-[11.5px] text-muted-foreground">
+        <Section label="Andamento consolidado" subtitle={progressLabel(progress)}>
+          <div className="flex items-start gap-2.5 text-foreground/80">
+            <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="text-[11.5px] text-muted-foreground">
               {progress.kind === "empty" ? "Inclua tarefas ou marcos para calcular o andamento." : "O percentual desta fase não está disponível."}
             </span>
-          </span>
-        </div>
+          </div>
+        </Section>
       )}
-      <div className="grid grid-cols-3 gap-2 border-t border-border/60 py-[18px]">
+      <div className="my-1 grid grid-cols-3 gap-2.5">
         <Metric value={tasks ? String(tasks.length) : "—"} label="Tarefas" />
         <Metric value={milestones ? String(milestones.length) : "—"} label="Marcos" />
         <Metric value={pending ? String(pending.length) : "—"} label="Pendências" warning={pending !== null && pending.length > 0} />
@@ -571,14 +573,11 @@ function TaskDetail({
           </span>
         </div>
       ) : null}
-      <section className="mt-3 rounded-[10px] border border-border bg-card p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <span>
-            <strong className="block text-[12.5px] text-foreground">Andamento registrado</strong>
-            <small className="mt-1 block text-[11.5px] text-muted-foreground">{fromSubtasks ? "Calculado pelas subtarefas (média ponderada pelo peso)" : "Selecione um valor para atualizar rapidamente"}</small>
-          </span>
-          <strong className="text-[11.5px] text-primary">{task.progressPercent}%</strong>
-        </div>
+      <Section
+        label="Andamento registrado"
+        subtitle={fromSubtasks ? "Calculado pelas subtarefas (média ponderada pelo peso)" : "Selecione um valor para atualizar rapidamente"}
+        extra={<strong className="text-[11.5px] text-primary">{task.progressPercent}%</strong>}
+      >
         <Progress
           value={task.progressPercent}
           aria-label={`Andamento registrado de ${task.title}`}
@@ -673,7 +672,7 @@ function TaskDetail({
         {!canUpdate ? <p className="mt-2 text-[11.5px] text-muted-foreground">Seu acesso não permite atualizar o andamento desta tarefa.</p> : null}
         {canUpdate && locked ? <p className="mt-2 text-[11.5px] text-muted-foreground">Tarefa cancelada. Somente a gestão do projeto pode reativá-la.</p> : null}
         {feedback ? <p className="mt-2 text-[11.5px] text-muted-foreground" role="status">{feedback}</p> : null}
-      </section>
+      </Section>
       <Section label="Responsável e prazo">
         <div className="grid grid-cols-2 gap-3">
           <Fact icon={<User className="size-[17px]" aria-hidden="true" />} label={task.secondaryAssigneeName ? "Responsáveis" : "Responsável"} value={task.assigneeName || "Não informado"} detail={task.secondaryAssigneeName ? `e ${task.secondaryAssigneeName} (segundo responsável)` : null} />
@@ -1094,23 +1093,25 @@ function Topline({ type, code, label, kind }: { type: "phase" | "task" | "milest
   return <EapContextStrip kind={type} code={code} className="mb-1" badge={<EapStatusBadge kind={kind} label={label} />} />;
 }
 
-function Section({ label, extra, children }: { label: string; extra?: ReactNode; children: ReactNode }) {
+/** Mesmo casco visual das seções de criação/edição (`EapSection`). */
+function Section({ label, subtitle, extra, children }: { label: string; subtitle?: string; extra?: ReactNode; children: ReactNode }) {
   return (
-    <section className="mt-3 rounded-[10px] border border-border bg-card p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <strong className="block text-[12.5px] text-foreground">{label}</strong>
-        {extra}
-      </div>
+    <EapSection title={label} subtitle={subtitle} aside={extra}>
       {children}
-    </section>
+    </EapSection>
   );
 }
 
 function Metric({ value, label, warning = false }: { value: string; label: string; warning?: boolean }) {
   return (
-    <div className={cn("rounded-lg border p-3", warning ? "border-status-attention/40 bg-status-attention-soft" : "border-border bg-muted/50")}>
-      <strong className={cn("mb-[3px] block text-[15px]", warning ? "text-status-attention-ink" : "text-foreground")}>{value}</strong>
-      <span className={cn("block text-[11.5px]", warning ? "text-status-attention-ink" : "text-muted-foreground")}>{label}</span>
+    <div
+      className={cn(
+        "rounded-xl border px-3 py-3 shadow-[0_1px_2px_rgba(16,24,40,0.03)] dark:shadow-none",
+        warning ? "border-status-attention/40 bg-status-attention-soft" : "border-border/80 bg-card dark:border-border",
+      )}
+    >
+      <strong className={cn("mb-1 block text-[17px] leading-none tabular-nums", warning ? "text-status-attention-ink" : "text-foreground")}>{value}</strong>
+      <span className={cn("block text-[11px]", warning ? "text-status-attention-ink" : "text-muted-foreground")}>{label}</span>
     </div>
   );
 }
@@ -1137,13 +1138,13 @@ function PendingSignal({ blocked, overdue }: { blocked: boolean; overdue: boolea
 
 function Fact({ icon, label, value, detail, overdue = false, note }: { icon: ReactNode; label: string; value: string; detail?: string | null; overdue?: boolean; note?: string | null }) {
   return (
-    <div className={cn("flex min-h-[80px] items-center gap-3 rounded-[10px] border p-3.5", overdue ? overdueTone.surface : "border-border")}>
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", overdue ? overdueTone.icon : "bg-primary/10 text-primary")}>{icon}</span>
+    <div className={cn("flex min-h-[84px] items-center gap-3 rounded-xl border p-3.5", overdue ? overdueTone.surface : "border-border/80 bg-muted/20 dark:border-border dark:bg-muted/10")}>
+      <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl ring-1 ring-inset", overdue ? overdueTone.icon : "bg-primary/10 text-primary ring-primary/20")}>{icon}</span>
       <span className="min-w-0">
-        <span className="mb-1 block text-[11.5px] font-medium text-muted-foreground">{label}</span>
-        <strong className="block truncate text-[11.5px] text-foreground">{value}</strong>
-        {detail ? <span className="mt-[3px] block truncate text-[11.5px] text-muted-foreground">{detail}</span> : null}
-        {note ? <em className={cn("mt-[3px] block text-[11.5px] font-semibold not-italic", overdueTone.text)}>{note}</em> : null}
+        <span className="mb-1 block text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{label}</span>
+        <strong className="block truncate text-[13px] text-foreground">{value}</strong>
+        {detail ? <span className="mt-0.5 block truncate text-[11.5px] text-muted-foreground">{detail}</span> : null}
+        {note ? <em className={cn("mt-0.5 block text-[11.5px] font-semibold not-italic", overdueTone.text)}>{note}</em> : null}
       </span>
     </div>
   );

@@ -220,7 +220,7 @@ function TimelineDrawerContent({ events, partial }: { events: TimelineEvent[]; p
   const counts = sourceCounts(events);
   const filtered = kind === "all" ? events : events.filter((event) => timelineSource(event.id) === kind);
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-2.5">
       {counts.length > 1 ? (
         <DrawerNav
           label="Filtrar eventos por tipo"
@@ -249,7 +249,7 @@ function TimelineMonths({ events, partial }: { events: TimelineEvent[]; partial:
   const days = groupByDay(events.slice(0, shown));
   return (
     <>
-      <DrawerCard icon={History} title="Eventos do projeto" aside={<DrawerCount value={total} />} className="p-6">
+      <DrawerCard icon={History} title="Eventos do projeto" aside={<DrawerCount value={total} />}>
         {days.map((day, dayIndex) => (
           <section
             key={day.key}

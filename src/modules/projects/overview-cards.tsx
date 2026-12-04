@@ -494,7 +494,7 @@ export function MilestonesCard({
         title: "Marcos e Homologações",
         description: "Entregas pendentes, próximas e já decididas, com o detalhe da homologação.",
         content: (
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-2.5">
             <DrawerNav
               label="Partes do painel"
               active={tab}
@@ -505,7 +505,7 @@ export function MilestonesCard({
               items={TAB_LABELS.map(([value, label]) => ({ id: value, label, icon: Flag, count: lists[value].length }))}
             />
             <div key={tab} role="group" aria-label={tabLabel} className="motion-fade">
-              <DrawerCard icon={Flag} title={tabLabel} aside={<DrawerCount value={lists[tab].length} />} className="p-6">
+              <DrawerCard icon={Flag} title={tabLabel} aside={<DrawerCount value={lists[tab].length} />}>
                 {rows(tab, true)}
               </DrawerCard>
             </div>

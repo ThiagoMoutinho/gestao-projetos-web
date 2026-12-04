@@ -581,7 +581,7 @@ function OperationalDrawerContent({
   const visible = episodes.filter((item) => filter === "all" || item.kind === filter);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-2.5">
       <DrawerNav
         label="Filtrar episódios"
         active={filter}
@@ -593,7 +593,7 @@ function OperationalDrawerContent({
         ]}
       />
 
-      <DrawerCard icon={PauseCircle} title="Episódios" aside={<DrawerCount value={visible.length} />} className="p-6">
+      <DrawerCard icon={PauseCircle} title="Episódios" aside={<DrawerCount value={visible.length} />}>
         {visible.length === 0 ? (
           <DrawerEmpty>Nenhum episódio neste filtro.</DrawerEmpty>
         ) : (

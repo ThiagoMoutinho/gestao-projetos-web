@@ -69,14 +69,21 @@ export function EapCreateSheet({
             ? "Nova subtarefa"
             : "Nova tarefa"
         : "Novo marco";
-  const guidance = "Preencha os campos obrigatórios";
+  const guidance =
+    request.kind === "phase"
+      ? "Informe nome e responsável para criar a fase"
+      : request.kind === "task"
+        ? request.correctiveFor
+          ? "Tarefa vinculada às correções do marco"
+          : "Preencha nome, responsáveis e prazos"
+        : "Defina título, tipo e data do marco";
 
   return (
     <Sheet open onOpenChange={(open) => { if (!open) onClose(); }}>
       <SheetContent
         showCloseButton={false}
         overlayClassName="bg-[rgba(13,25,42,0.2)] supports-backdrop-filter:backdrop-blur-[1px]"
-        className="w-full gap-0 overflow-hidden bg-card p-0 shadow-[0_18px_48px_rgba(16,24,40,0.16)] data-[side=right]:w-full data-[side=right]:sm:max-w-[680px]"
+        className="w-full gap-0 overflow-hidden bg-card p-0 shadow-[0_18px_48px_rgba(16,24,40,0.16)] ease-out motion-reduce:transition-none data-[side=right]:w-full data-[side=right]:sm:max-w-[680px]"
       >
         <div className="flex h-full min-h-0 flex-col">
           <EapPanelHeader
@@ -84,8 +91,8 @@ export function EapCreateSheet({
             eyebrow="Novo item da EAP"
             title={<SheetTitle className="max-w-[520px] truncate text-[19px] leading-[1.35] font-semibold text-foreground">{title}</SheetTitle>}
             hint={
-              <span className="mt-[7px] flex items-center gap-1.5 text-xs font-semibold text-status-attention-ink">
-                <span className="size-1.5 rounded-full bg-status-attention" />
+              <span className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-status-attention-ink">
+                <span className="size-1.5 rounded-full bg-status-attention" aria-hidden="true" />
                 {guidance}
               </span>
             }
@@ -631,8 +638,8 @@ function FormBody({
 }) {
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto bg-muted/50 px-6 pb-6">{children}</div>
-      <footer className="grid shrink-0 grid-cols-2 gap-[7px] border-t border-border bg-card px-6 py-3 sm:flex sm:min-h-[80px] sm:items-center sm:justify-end">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/50 px-6 pb-6">{children}</div>
+      <footer className="grid shrink-0 grid-cols-2 gap-2 border-t border-border/80 bg-card px-6 py-3.5 dark:border-border sm:flex sm:min-h-[76px] sm:items-center sm:justify-end">
         <Button type="button" variant="outline" className="h-10 border-input px-4 text-foreground" onClick={onClose}>
           Cancelar
         </Button>
@@ -651,8 +658,8 @@ function ItemContext({ kind }: { kind: "phase" | "task" | "milestone" }) {
       kind={kind}
       code="Código gerado ao salvar"
       badge={
-        <span className="inline-flex items-center gap-[5px] rounded-full bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground">
-          <span className="size-[5px] rounded-full bg-current" />
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-muted/80 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground ring-1 ring-border/70 ring-inset">
+          <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
           A iniciar
         </span>
       }
@@ -701,20 +708,21 @@ function FoldBlock({
 }) {
   const [shown, setShown] = useState(false);
   return (
-    <section className="mt-3 shrink-0 rounded-[10px] border border-border bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+    <section className="mt-3 shrink-0 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-border dark:shadow-none">
       <button
         type="button"
-        className="flex min-h-14 w-full items-center justify-between px-5 text-[13px] font-semibold text-foreground"
+        className="flex min-h-14 w-full items-center justify-between bg-muted/30 px-5 text-[13px] font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
         onClick={() => setShown((current) => !current)}
+        aria-expanded={shown}
       >
         <span className="flex items-center gap-2">
-          <Icon className="size-4" aria-hidden="true" />
+          <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
           {title}
         </span>
         <ChevronRight className={`size-[15px] text-muted-foreground transition-transform duration-300 ease-out motion-reduce:transition-none ${shown ? "rotate-90" : ""}`} aria-hidden="true" />
       </button>
       <Reveal open={shown} bleed={false}>
-        <div className="border-t border-border/60 px-5 py-5">{children}</div>
+        <div className="border-t border-border/60 px-5 py-5 dark:border-border">{children}</div>
       </Reveal>
     </section>
   );

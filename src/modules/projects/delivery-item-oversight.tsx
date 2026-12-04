@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, History, UserCheck, UserCog } from "lucide-react";
+import { ArrowRight, History, UserCheck, UserCog, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EditDialogBody, EditDialogContent, EditDialogFooter, EditDialogHeader } from "@/components/ui/edit-dialog";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { assignDeliveryItemValidator, listDeliveryItemEvents } from "@/lib/api/generated/conformidade-de-entrega/conformidade-de-entrega";
 import type { ListDeliveryItemEvents200DataItem } from "@/lib/api/generated/model/listDeliveryItemEvents200DataItem";
@@ -20,6 +20,8 @@ import { roleLabel } from "@/modules/auth/roles";
 import { describeHistory, evidenceDisplay, type EvidenceKind, type Tone, type ValidatorCandidate, validatorInfo } from "./delivery-compliance";
 import { personName, stamp, useAction } from "./institutional-shared";
 import { projectRoleLabel } from "./project-records";
+import { EapPanelHeader, EapSection } from "./eap-ui";
+import { SECTION_TONE } from "./overview-panel";
 
 type Item = ListDeliveryVersions200DataItemItemsItem;
 type Person = { id: string; name: string | null };
@@ -223,79 +225,104 @@ export function HistorySheet({ target, projectId, onClose }: { target: ItemTarge
 
   return (
     <Sheet open={target !== null} onOpenChange={(open) => (!open ? onClose() : undefined)}>
-      <SheetContent className="w-full gap-0 p-0 data-[side=right]:sm:max-w-md">
-        <header className="flex flex-col gap-1 border-b border-border px-5 pt-5 pb-4 pr-12">
-          <span className="text-label font-semibold tracking-wide text-primary uppercase">Histórico do documento</span>
-          <SheetTitle className="text-base font-semibold text-foreground">{current?.item.title ?? ""}</SheetTitle>
-          <SheetDescription className="text-xs">
-            Versão {current?.versionLabel ?? ""} · registros em ordem cronológica, preservados sem alteração.
-          </SheetDescription>
-        </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4" aria-live="polite">
-          {state.status === "loading" ? (
-            <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando histórico">
-              <Skeleton className="h-16 rounded-lg" />
-              <Skeleton className="h-16 rounded-lg" />
-              <Skeleton className="h-16 rounded-lg" />
-            </div>
-          ) : state.status === "error" ? (
-            <div role="alert" className="flex flex-col items-start gap-2 rounded-lg border border-status-critical/25 bg-status-critical-soft px-3 py-3">
-              <p className="text-sm font-medium text-foreground">Não foi possível carregar o histórico.</p>
-              <Button type="button" size="sm" variant="outline" onClick={() => setAttempt((value) => value + 1)}>
-                Tentar novamente
-              </Button>
-            </div>
-          ) : state.events.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border bg-muted/40 px-3 py-3 text-sm text-muted-foreground">
-              Nenhum registro ainda: o histórico começa no primeiro envio da evidência ou na designação do validador.
-            </p>
-          ) : (
-            <ol className="relative flex flex-col gap-4 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-border">
-              {state.events.map((event, index) => {
-                const evidence = evidenceDisplay(event.evidenceKind as EvidenceKind | null, event.evidenceRef);
-                const roles = actorRoles(event);
-                return (
-                  <li key={event.id} className="relative flex gap-3 pl-0">
-                    <span className={cn("relative mt-1.5 size-[11px] shrink-0 rounded-full ring-4 ring-popover", DOT[labels[index].tone])} aria-hidden="true" />
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                        <span className="text-sm font-semibold text-foreground">{labels[index].label}</span>
-                        <time dateTime={event.createdAt} className="text-xs text-muted-foreground tabular-nums">
-                          {stamp(event.createdAt)}
-                        </time>
+      <SheetContent
+        showCloseButton={false}
+        overlayClassName="bg-[rgba(13,25,42,0.2)] supports-backdrop-filter:backdrop-blur-[1px]"
+        className="w-full gap-0 overflow-hidden bg-card p-0 shadow-[0_18px_48px_rgba(16,24,40,0.16)] ease-out motion-reduce:transition-none data-[side=right]:w-full data-[side=right]:sm:max-w-[min(620px,94vw)]"
+      >
+        <div className="flex h-full min-h-0 flex-col">
+          <EapPanelHeader
+            icon={History}
+            tone={SECTION_TONE.purple}
+            eyebrow="Histórico do documento"
+            title={
+              <SheetTitle className="max-w-[460px] truncate text-[19px] leading-[1.35] font-semibold text-foreground">
+                {current?.item.title ?? "Documento"}
+              </SheetTitle>
+            }
+            hint={
+              <SheetDescription className="mt-1.5 block text-xs text-muted-foreground">
+                Versão {current?.versionLabel ?? ""} · registros em ordem cronológica, preservados sem alteração.
+              </SheetDescription>
+            }
+            actions={
+              <SheetClose render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Fechar histórico" />}>
+                <X aria-hidden="true" />
+              </SheetClose>
+            }
+          />
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/50 px-6 py-5 [&>section]:mt-0" aria-live="polite">
+          <EapSection
+            title="Registros do histórico"
+            subtitle="Ordem cronológica, preservados sem alteração."
+            aside={state.status === "ready" ? <span className="rounded-full bg-muted px-2 py-0.5 text-label font-semibold text-foreground">{state.events.length}</span> : null}
+          >
+            {state.status === "loading" ? (
+              <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando histórico">
+                <Skeleton className="h-16 rounded-lg" />
+                <Skeleton className="h-16 rounded-lg" />
+                <Skeleton className="h-16 rounded-lg" />
+              </div>
+            ) : state.status === "error" ? (
+              <div role="alert" className="flex flex-col items-start gap-2 rounded-lg border border-status-critical/25 bg-status-critical-soft px-3 py-3">
+                <p className="text-sm font-medium text-foreground">Não foi possível carregar o histórico.</p>
+                <Button type="button" size="sm" variant="outline" onClick={() => setAttempt((value) => value + 1)}>
+                  Tentar novamente
+                </Button>
+              </div>
+            ) : state.events.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border bg-muted/40 px-3 py-3 text-[11.5px] text-muted-foreground">
+                Nenhum registro ainda: o histórico começa no primeiro envio da evidência ou na designação do validador.
+              </p>
+            ) : (
+              <ol className="relative flex flex-col gap-4 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-border">
+                {state.events.map((event, index) => {
+                  const evidence = evidenceDisplay(event.evidenceKind as EvidenceKind | null, event.evidenceRef);
+                  const roles = actorRoles(event);
+                  return (
+                    <li key={event.id} className="relative flex gap-3 pl-0">
+                      <span className={cn("relative mt-1.5 size-[11px] shrink-0 rounded-full ring-4 ring-card", DOT[labels[index].tone])} aria-hidden="true" />
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                          <span className="text-sm font-semibold text-foreground">{labels[index].label}</span>
+                          <time dateTime={event.createdAt} className="text-xs text-muted-foreground tabular-nums">
+                            {stamp(event.createdAt)}
+                          </time>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {personName(event.actor)}
+                          {roles ? ` · ${roles}` : ""}
+                        </p>
+                        {event.action === "DESIGNACAO" ? (
+                          <p className="flex flex-wrap items-center gap-1.5 text-xs text-foreground">
+                            <span>{event.previousValidator ? personName(event.previousValidator) : "Responsável técnico do marco"}</span>
+                            <ArrowRight aria-label="para" className="size-3 text-muted-foreground" />
+                            <span className="font-medium">{event.newValidator ? personName(event.newValidator) : "Responsável técnico do marco"}</span>
+                          </p>
+                        ) : null}
+                        {evidence ? (
+                          <p className="break-all text-xs text-muted-foreground">
+                            {evidence.kindLabel}:{" "}
+                            {evidence.href ? (
+                              <a href={evidence.href} target="_blank" rel="noreferrer noopener" className="text-primary underline-offset-2 hover:underline">
+                                {evidence.text}
+                              </a>
+                            ) : (
+                              evidence.text
+                            )}
+                          </p>
+                        ) : null}
+                        {event.note ? (
+                          <blockquote className="rounded-md border-l-2 border-border bg-muted/50 px-2.5 py-1.5 text-xs text-foreground">{event.note}</blockquote>
+                        ) : null}
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        {personName(event.actor)}
-                        {roles ? ` · ${roles}` : ""}
-                      </p>
-                      {event.action === "DESIGNACAO" ? (
-                        <p className="flex flex-wrap items-center gap-1.5 text-xs text-foreground">
-                          <span>{event.previousValidator ? personName(event.previousValidator) : "Responsável técnico do marco"}</span>
-                          <ArrowRight aria-label="para" className="size-3 text-muted-foreground" />
-                          <span className="font-medium">{event.newValidator ? personName(event.newValidator) : "Responsável técnico do marco"}</span>
-                        </p>
-                      ) : null}
-                      {evidence ? (
-                        <p className="break-all text-xs text-muted-foreground">
-                          {evidence.kindLabel}:{" "}
-                          {evidence.href ? (
-                            <a href={evidence.href} target="_blank" rel="noreferrer noopener" className="text-primary underline-offset-2 hover:underline">
-                              {evidence.text}
-                            </a>
-                          ) : (
-                            evidence.text
-                          )}
-                        </p>
-                      ) : null}
-                      {event.note ? (
-                        <blockquote className="rounded-md border-l-2 border-border bg-muted/50 px-2.5 py-1.5 text-xs text-foreground">{event.note}</blockquote>
-                      ) : null}
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </EapSection>
+        </div>
         </div>
       </SheetContent>
     </Sheet>
