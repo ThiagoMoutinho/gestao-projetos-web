@@ -26,7 +26,11 @@ import {
   updateConfigurationOption,
 } from "@/lib/api/platform-admin";
 
-const STRUCTURAL_GROUPS = new Set<ConfigurationGroupCode>(["EAP_EVIDENCE_KIND", "RESOLUTION_OWNER_KIND"]);
+const STRUCTURAL_GROUPS = new Set<ConfigurationGroupCode>([
+  "EAP_EVIDENCE_KIND",
+  "RESOLUTION_OWNER_KIND",
+  "DELIVERY_EVIDENCE_KIND",
+]);
 
 export function AdminCatalogPanel({ canManage }: { canManage: boolean }) {
   const [groups, setGroups] = useState<ConfigurationGroup[]>([]);

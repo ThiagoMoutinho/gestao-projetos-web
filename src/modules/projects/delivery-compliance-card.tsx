@@ -26,6 +26,8 @@ import type { ListDeliveryVersions200DataItem } from "@/lib/api/generated/model/
 import type { ListDeliveryVersions200DataItemItemsItem } from "@/lib/api/generated/model/listDeliveryVersions200DataItemItemsItem";
 import { cn } from "@/lib/utils";
 
+import { useConfigurationOptions } from "@/modules/admin/use-configuration-options";
+
 import {
   canAssignValidator,
   canManageTemplates,
@@ -452,20 +454,30 @@ function DecisionDialog({ decision, projectId, onClose, onDone }: { decision: De
   const [last, setLast] = useState<Decision | null>(null);
   const current = decision ?? last;
 
+  const { options: evidenceKindOptions } = useConfigurationOptions("DELIVERY_EVIDENCE_KIND", EVIDENCE_KIND_OPTIONS);
+
   useEffect(() => {
     if (decision) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reinicia o formulário a cada abertura
       setLast(decision);
-      setKind("SHAREPOINT");
+      const first = evidenceKindOptions.find((option) =>
+        EVIDENCE_KIND_OPTIONS.some((seed) => seed.value === option.value),
+      )?.value as EvidenceKind | undefined;
+      setKind(first ?? "SHAREPOINT");
       setReference("");
       setNote("");
       setTouched(false);
     }
+    // evidenceKindOptions só define o default na abertura; não reinicia o formulário ao carregar o catálogo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- decision é o gatilho da abertura
   }, [decision]);
 
   if (!current) return null;
   const copy = DECISION_COPY[current.kind];
   const error = current.kind === "submit" ? evidenceError(kind, reference) : noteError(note);
+  const kindOptions = evidenceKindOptions.filter((option) =>
+    EVIDENCE_KIND_OPTIONS.some((seed) => seed.value === option.value),
+  );
 
   return (
     <Dialog open={decision !== null} onOpenChange={(value) => (!value && !busy ? onClose() : undefined)}>
@@ -484,7 +496,12 @@ function DecisionDialog({ decision, projectId, onClose, onDone }: { decision: De
             <>
               <div className="flex flex-col gap-1.5">
                 <Label>Tipo de evidência</Label>
-                <OptionCombobox label="Tipo de evidência" value={kind} onChange={(value) => setKind(value as EvidenceKind)} options={EVIDENCE_KIND_OPTIONS} />
+                <OptionCombobox
+                  label="Tipo de evidência"
+                  value={kind}
+                  onChange={(value) => setKind(value as EvidenceKind)}
+                  options={kindOptions.length > 0 ? kindOptions : [...EVIDENCE_KIND_OPTIONS]}
+                />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="delivery-evidence-ref">{kind === "GITLAB_TAG" || kind === "GITLAB_RELEASE" ? "Nome ou link" : "Link"}</Label>

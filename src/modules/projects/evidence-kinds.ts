@@ -18,8 +18,10 @@ export const EVIDENCE_KIND_OPTIONS = (Object.keys(EVIDENCE_KIND_LABEL) as Eviden
 /** Evidências anteriores à classificação (kind nulo) aparecem como "Sem classificação", nunca como "Outros". */
 export const UNCLASSIFIED_LABEL = "Sem classificação";
 
-export type EvidenceFilter = "ALL" | "DOCUMENT" | "MINUTES" | "REPORT" | "GLPI_TICKET" | "OTHER" | "UNCLASSIFIED";
+/** Filtro estrutural + códigos do catálogo EAP_EVIDENCE_KIND (derivados dinamicamente na UI). */
+export type EvidenceFilter = "ALL" | "UNCLASSIFIED" | EvidenceKind | (string & {});
 
+/** Fallback estático espelhando o seed — usado até o catálogo carregar ou se a API falhar. */
 export const EVIDENCE_FILTERS: ReadonlyArray<readonly [EvidenceFilter, string]> = [
   ["ALL", "Todos"],
   ["DOCUMENT", "Documentos"],
@@ -37,6 +39,19 @@ export function matchesEvidenceFilter(evidence: Pick<ClassifiedEvidence, "kind">
     return true;
   }
   return filter === "UNCLASSIFIED" ? evidence.kind === null : evidence.kind === filter;
+}
+
+/** Deriva filtros a partir das opções ativas do catálogo, sem duplicar ALL/UNCLASSIFIED. */
+export function buildEvidenceFilters(
+  kindOptions: ReadonlyArray<{ value: string; label: string }>,
+  options?: { includeUnclassified?: boolean },
+): ReadonlyArray<readonly [EvidenceFilter, string]> {
+  const kinds = kindOptions.map((option) => [option.value, option.label] as const);
+  const filters: Array<readonly [EvidenceFilter, string]> = [["ALL", "Todos"], ...kinds];
+  if (options?.includeUnclassified !== false) {
+    filters.push(["UNCLASSIFIED", UNCLASSIFIED_LABEL]);
+  }
+  return filters;
 }
 
 export function evidenceKindLabel(kind: EvidenceKind | null) {

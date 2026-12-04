@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  buildEvidenceFilters,
   EMPTY_EVIDENCE_DRAFT,
   evidenceActionLabel,
   evidenceDisplayTitle,
@@ -19,6 +20,25 @@ describe("Classificação das evidências", () => {
     assert.equal(matchesEvidenceFilter({ kind: null }, "ALL"), true);
     assert.equal(matchesEvidenceFilter({ kind: "MINUTES" }, "MINUTES"), true);
     assert.equal(matchesEvidenceFilter({ kind: "MINUTES" }, "REPORT"), false);
+  });
+
+  it("deriva filtros do catálogo sem duplicar ALL/UNCLASSIFIED e preserva a ordem", () => {
+    const filters = buildEvidenceFilters(
+      [
+        { value: "DOCUMENT", label: "Documento" },
+        { value: "MINUTES", label: "Ata" },
+      ],
+      { includeUnclassified: true },
+    );
+    assert.deepEqual(
+      filters.map(([value]) => value),
+      ["ALL", "DOCUMENT", "MINUTES", "UNCLASSIFIED"],
+    );
+    const without = buildEvidenceFilters([{ value: "REPORT", label: "Relatório" }], { includeUnclassified: false });
+    assert.deepEqual(
+      without.map(([value]) => value),
+      ["ALL", "REPORT"],
+    );
   });
 
   it("Chamado GLPI sem título aparece como GLPI #número e leva ao chamado", () => {

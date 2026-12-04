@@ -14,7 +14,8 @@ export type ConfigurationGroupCode =
   | "OPERATIONAL_PARALYSIS_REASON"
   | "PROJECT_ARCHIVE_REASON"
   | "EAP_EVIDENCE_KIND"
-  | "RESOLUTION_OWNER_KIND";
+  | "RESOLUTION_OWNER_KIND"
+  | "DELIVERY_EVIDENCE_KIND";
 
 export type ConfigurationOption = {
   id: string;
@@ -83,4 +84,75 @@ export async function updateConfigurationOption(
     },
   );
   return res.data;
+}
+
+export type AdminCapabilityCatalogItem = {
+  code: AdminCapability;
+  label: string;
+  description: string;
+};
+
+export type AdminCapabilityGrant = {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  userRole: string;
+  userIsActive: boolean;
+  capability: AdminCapability;
+  grantedBy: string;
+  grantedAt: string;
+};
+
+export type AdminCapabilityGrantChange = {
+  id: string;
+  userId: string;
+  capability: AdminCapability;
+  actorId: string;
+  action: "GRANT" | "REVOKE";
+  reason: string;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  createdAt: string;
+};
+
+export async function listAdminCapabilityCatalog() {
+  const res = await apiFetcher<Envelope<{ data: AdminCapabilityCatalogItem[] }>>("/admin/capability-catalog");
+  return res.data.data;
+}
+
+export async function listAdminCapabilityGrants() {
+  const res = await apiFetcher<Envelope<{ data: AdminCapabilityGrant[] }>>("/admin/grants");
+  return res.data.data;
+}
+
+export async function grantAdminCapability(body: {
+  userId: string;
+  capability: AdminCapability;
+  reason: string;
+}) {
+  const res = await apiFetcher<Envelope<AdminCapabilityGrant>>("/admin/grants", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return res.data;
+}
+
+export async function revokeAdminCapability(body: {
+  userId: string;
+  capability: AdminCapability;
+  reason: string;
+}) {
+  const res = await apiFetcher<Envelope<{ ok: true }>>("/admin/grants/revoke", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return res.data;
+}
+
+export async function listAdminCapabilityGrantChanges() {
+  const res = await apiFetcher<Envelope<{ data: AdminCapabilityGrantChange[] }>>("/admin/grants/changes");
+  return res.data.data;
 }

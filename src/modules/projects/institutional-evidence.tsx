@@ -12,11 +12,13 @@ import { FieldError, useFieldErrors } from "@/components/field-error";
 import { OptionCombobox } from "@/components/option-combobox";
 import { createEapEvidence, updateEapEvidence } from "@/lib/api/generated/eap/eap";
 import { cn } from "@/lib/utils";
+import { useConfigurationOptions } from "@/modules/admin/use-configuration-options";
 
 import { EvidenceFormFields, EvidenceKindIcon, type EvidenceFieldUi } from "./evidence-form";
 import {
+  buildEvidenceFilters,
   EMPTY_EVIDENCE_DRAFT,
-  EVIDENCE_FILTERS,
+  EVIDENCE_KIND_OPTIONS,
   evidenceActionLabel,
   evidenceDisplayTitle,
   evidenceDraftChecks,
@@ -33,7 +35,7 @@ import { DrawerCard, DrawerCount, DrawerEmpty, DrawerNav } from "./overview-deta
 import { SectionCard } from "./overview-panel";
 
 /** Tom visual por tipo de evidência (ícone e badge). */
-const KIND_TONE: Record<EvidenceKind | "UNCLASSIFIED", string> = {
+const KIND_TONE: Record<string, string> = {
   DOCUMENT: "bg-primary/10 text-primary ring-primary/20",
   MINUTES: "bg-status-validation-soft text-status-validation-ink ring-status-validation/25",
   REPORT: "bg-status-running-soft text-status-running-ink ring-status-running/25",
@@ -64,20 +66,15 @@ function originOf(evidence: OverviewEvidence, origins: EvidenceOrigins) {
   return "Projeto";
 }
 
-/** Ícone de cada filtro da barra do painel: o do próprio tipo de evidência (Todos e Sem classificação têm o seu). Criados uma vez, fora da renderização. */
-const kindIcon = (kind: EvidenceKind) =>
-  function KindFilterIcon({ className }: { className?: string }) {
+/** Ícone de cada filtro da barra do painel: o do próprio tipo de evidência (Todos e Sem classificação têm o seu). */
+function filterIconFor(value: EvidenceFilter): React.ComponentType<{ className?: string }> {
+  if (value === "ALL") return Layers;
+  if (value === "UNCLASSIFIED") return CircleHelp;
+  const kind = value as EvidenceKind;
+  return function KindFilterIcon({ className }: { className?: string }) {
     return <EvidenceKindIcon kind={kind} className={className} />;
   };
-const FILTER_ICON: Record<EvidenceFilter, React.ComponentType<{ className?: string }>> = {
-  ALL: Layers,
-  DOCUMENT: kindIcon("DOCUMENT"),
-  MINUTES: kindIcon("MINUTES"),
-  REPORT: kindIcon("REPORT"),
-  GLPI_TICKET: kindIcon("GLPI_TICKET"),
-  OTHER: kindIcon("OTHER"),
-  UNCLASSIFIED: CircleHelp,
-};
+}
 
 function Ticket({ label, ticket }: { label: string; ticket: { ticketId: string; url: string | null } | null }) {
   return (
@@ -292,10 +289,11 @@ export function EvidencesAndTickets({
   const [createKey, setCreateKey] = useState(0);
   const [classifying, setClassifying] = useState<OverviewEvidence | null>(null);
   const [classifyOpen, setClassifyOpen] = useState(false);
+  const { options: evidenceKindOptions } = useConfigurationOptions("EAP_EVIDENCE_KIND", EVIDENCE_KIND_OPTIONS);
 
   const evidences = data.evidences;
   const hasUnclassified = evidences.some((evidence) => evidence.kind === null);
-  const filters = EVIDENCE_FILTERS.filter(([value]) => value !== "UNCLASSIFIED" || hasUnclassified);
+  const filters = buildEvidenceFilters(evidenceKindOptions, { includeUnclassified: hasUnclassified });
   const newestFirst = [...evidences].reverse();
   const visible = newestFirst.filter((evidence) => matchesEvidenceFilter(evidence, filter));
 
@@ -328,7 +326,7 @@ export function EvidencesAndTickets({
               className={cn(
                 "flex shrink-0 items-center justify-center ring-1 ring-inset",
                 comfortable ? "size-9 rounded-full" : "size-9 rounded-xl",
-                KIND_TONE[toneKey],
+                KIND_TONE[toneKey] ?? KIND_TONE.UNCLASSIFIED,
               )}
               aria-hidden="true"
             >
@@ -399,7 +397,7 @@ export function EvidencesAndTickets({
                     .map(([value, label]) => ({
                       id: value,
                       label,
-                      icon: FILTER_ICON[value],
+                      icon: filterIconFor(value),
                       count: evidences.filter((evidence) => matchesEvidenceFilter(evidence, value)).length,
                     }))
                     // Só os tipos que têm evidências (mais "Todos" e o filtro escolhido): sem pílulas zeradas poluindo a barra.

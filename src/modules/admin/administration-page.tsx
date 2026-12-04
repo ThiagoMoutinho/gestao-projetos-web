@@ -7,17 +7,19 @@ import { cn } from "@/lib/utils";
 
 import { AdminCalendarPanel } from "./admin-calendar-panel";
 import { AdminCatalogPanel } from "./admin-catalog-panel";
+import { AdminGrantsPanel } from "./admin-grants-panel";
 import { AdminNotificationsPanel } from "./admin-notifications-panel";
 import { AdminUsersPanel } from "./admin-users-panel";
 import { useAdminCapabilities } from "./use-admin-capabilities";
 
-type TabId = "users" | "catalogs" | "calendar" | "notifications";
+type TabId = "users" | "grants" | "catalogs" | "calendar" | "notifications";
 
 export function AdministrationPage() {
   const caps = useAdminCapabilities();
   const tabs = useMemo(() => {
     const items: Array<{ id: TabId; label: string; visible: boolean }> = [
       { id: "users", label: "Usuários", visible: caps.canManageUsers },
+      { id: "grants", label: "Capacidades", visible: caps.canManageUsers },
       { id: "catalogs", label: "Catálogos", visible: caps.canViewConfiguration },
       { id: "calendar", label: "Calendário", visible: caps.canManageCalendar },
       { id: "notifications", label: "Notificações", visible: caps.canManageNotifications },
@@ -77,6 +79,7 @@ export function AdministrationPage() {
 
       <section className="motion-fade">
         {active === "users" ? <AdminUsersPanel /> : null}
+        {active === "grants" ? <AdminGrantsPanel /> : null}
         {active === "catalogs" ? <AdminCatalogPanel canManage={caps.canManageConfiguration} /> : null}
         {active === "calendar" ? <AdminCalendarPanel /> : null}
         {active === "notifications" ? <AdminNotificationsPanel canManage={caps.canManageNotifications} /> : null}
