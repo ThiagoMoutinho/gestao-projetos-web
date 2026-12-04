@@ -32,6 +32,7 @@ export const WIDGET_MAX_HEIGHT: Record<WidgetId, number> = {
   evidencias: 640,
   // Equipe cresce com o conteúdo até caber responsáveis + até 4 participantes na prévia (o restante no drawer).
   equipe: 680,
+  // Mantido para layouts antigos; a operação saiu do quadro e vive no painel contextual.
   operacao: 480,
 };
 
@@ -40,6 +41,7 @@ export const WIDGET_MAX_HEIGHT: Record<WidgetId, number> = {
  * Resumo executivo (largura total, painel de acompanhamento), Linha do tempo | Marcos, Evidências e Prazo e cronograma
  * (planejamento, largura total). Médio ocupa 6 das 12 colunas e Grande ocupa as 12. Vale para projeto sem layout salvo e para "Restaurar padrão".
  * Conformidade de Entrega saiu da Visão Geral (permanece na tela Entregas).
+ * Pausa e paralisação saiu do quadro permanente: painel contextual acima do grid (destaque só com ocorrência aberta).
  */
 export const DEFAULT_WIDGETS: WidgetState[] = [
   { id: "sobre", wide: false },
@@ -48,7 +50,6 @@ export const DEFAULT_WIDGETS: WidgetState[] = [
   { id: "resumo", wide: true },
   { id: "historico", wide: false },
   { id: "marcos", wide: false },
-  { id: "operacao", wide: false },
   { id: "evidencias", wide: false },
   { id: "planejamento", wide: true },
 ];
@@ -57,8 +58,8 @@ export const DEFAULT_WIDGETS: WidgetState[] = [
  * Widgets criados depois que as pessoas já tinham layouts salvos. Cada um é oferecido uma única vez: entra no quadro logo
  * abaixo de Marcos e, se a pessoa o remover depois, continua fora (vai para "Informações complementares").
  */
-/** Oferecido uma vez nos layouts já salvos (abaixo de Marcos). */
-export const NEW_WIDGETS: WidgetId[] = ["operacao"];
+/** Sem ofertas novas no momento (operação deixou de ser widget permanente). */
+export const NEW_WIDGETS: WidgetId[] = [];
 
 /**
  * Inclui no layout os widgets novos que ainda não foram oferecidos (`offered`): logo abaixo de Marcos, depois do par de Marcos
@@ -97,7 +98,10 @@ export const SECONDARY_WIDGETS: WidgetId[] = ["situacao", "evolucoes"];
 /** Todos os widgets que podem estar no quadro (os que a pessoa remove ou ainda não adicionou ficam em "Informações complementares"). */
 export const BOARD_WIDGETS: WidgetId[] = [...DEFAULT_WIDGETS.map((item) => item.id), ...SECONDARY_WIDGETS];
 
-/** "resultados" virou a aba Resultados de "Sobre o projeto"; o id segue aceito para não invalidar layouts já salvos. */
+/**
+ * "resultados" virou a aba Resultados de "Sobre o projeto"; o id segue aceito para não invalidar layouts já salvos.
+ * "operacao" saiu do quadro (painel contextual); layouts antigos que o incluem têm o id descartado aqui.
+ */
 const KNOWN_WIDGETS = new Set<string>([...DEFAULT_WIDGETS.map((item) => item.id), ...SECONDARY_WIDGETS, "resultados"]);
 
 /**

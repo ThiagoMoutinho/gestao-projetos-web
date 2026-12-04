@@ -111,6 +111,8 @@ export function ProjectOverviewSections({
     <>
       <PendingNotice fields={fields} />
       {indicators}
+      {/* Menu Operação fica no cabeçalho; aqui só monta diálogos/histórico sem ocupar espaço entre os cards. */}
+      {cards.operacao}
       <OverviewWidgets
         nodes={{
           sobre:
@@ -161,7 +163,7 @@ export function ProjectOverviewSections({
           situacao: <SituationCard status={status} monitoring={monitoring} impediments={impediments} onOpenEap={onOpenEap} />,
           marcos: cards.marcos,
           historico: cards.historico,
-          operacao: cards.operacao,
+          operacao: null,
           resumo: cards.resumo,
           planejamento: (
             <ScheduleSummaryCard

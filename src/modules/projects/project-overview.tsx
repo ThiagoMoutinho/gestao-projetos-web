@@ -67,6 +67,8 @@ export function ProjectOverview({
   const [refresh, setRefresh] = useState(0);
   // Ponto do cabeçalho onde o botão Personalizar layout (da grade de cartões) é exibido, ao lado de Acessar EAP.
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+  // Menu "Operação" (pausa / impedimento / histórico), preenchido pelo painel contextual.
+  const [operationalSlot, setOperationalSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -135,6 +137,7 @@ export function ProjectOverview({
             <Network aria-hidden="true" />
             Acessar EAP
           </Button>
+          <span ref={setOperationalSlot} className="contents" />
           <span ref={setActionsSlot} className="contents" />
         </div>
       </header>
@@ -257,6 +260,7 @@ export function ProjectOverview({
               }}
               members={project.members}
               refreshKey={refresh}
+              headerSlot={operationalSlot}
               onChanged={() => {
                 setRefresh((value) => value + 1);
                 router.refresh();

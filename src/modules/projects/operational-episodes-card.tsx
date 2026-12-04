@@ -1,15 +1,23 @@
 "use client";
 
-import { History, PauseCircle, ShieldAlert } from "lucide-react";
+import { CalendarClock, ChevronDown, History, PauseCircle, ShieldAlert, Timer } from "lucide-react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { FieldError, useFieldErrors } from "@/components/field-error";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { EditDialogBody, EditDialogContent, EditDialogFooter, EditDialogHeader } from "@/components/ui/edit-dialog";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { createEapEvidence } from "@/lib/api/generated/eap/eap";
 import { getProjectOverview } from "@/lib/api/generated/visão-institucional/visão-institucional";
@@ -41,13 +49,10 @@ import {
   canResolveParalysisUi,
   canResumePauseUi,
 } from "./operational-permissions";
-import {
-  operationalReasonLabel,
-  resolutionOwnerKindLabel,
-} from "./operational-reasons";
-import { OPERATIONAL_STATE_LABEL, type OperationalState } from "./operational-state";
-import { DrawerCard, DrawerCount, DrawerEmpty, DrawerNav } from "./overview-detail-drawer";
-import { SectionCard } from "./overview-panel";
+import { operationalReasonLabel, resolutionOwnerKindLabel } from "./operational-reasons";
+import type { OperationalState } from "./operational-state";
+import { DrawerCard, DrawerCount, DrawerEmpty, DrawerNav, OverviewDetailDrawer } from "./overview-detail-drawer";
+import { SECTION_TONE } from "./overview-panel";
 import type { ProjectPermissionContext } from "./project-permissions";
 
 type State =
@@ -60,6 +65,8 @@ type State =
     }
   | { status: "error" };
 
+type EpisodeFilter = "all" | "PAUSA" | "PARALISACAO";
+
 const STATUS_LABEL: Record<ListOperationalEpisodes200DataItem["status"], string> = {
   SOLICITADA: "Solicitada",
   ATIVA: "Ativa",
@@ -69,7 +76,14 @@ const STATUS_LABEL: Record<ListOperationalEpisodes200DataItem["status"], string>
   CANCELADA: "Cancelada",
 };
 
-const CARD_PREVIEW = 4;
+const STATUS_TONE: Record<ListOperationalEpisodes200DataItem["status"], string> = {
+  SOLICITADA: "bg-status-validation-soft text-status-validation-ink ring-status-validation/25",
+  ATIVA: "bg-status-attention-soft text-status-attention-ink ring-status-attention/30",
+  AGUARDANDO_REVISAO: "bg-warning/20 text-warning-foreground ring-warning/35",
+  ENCERRADA: "bg-success/15 text-success-foreground ring-success/25",
+  REJEITADA: "bg-muted text-muted-foreground ring-border",
+  CANCELADA: "bg-muted text-muted-foreground ring-border",
+};
 
 function shortDate(value: string | null) {
   const input = civilDateInput(value);
@@ -87,8 +101,18 @@ function durationLabel(episode: ListOperationalEpisodes200DataItem) {
   return `${days} dia(s)`;
 }
 
+function episodeReasonLabel(episode: ListOperationalEpisodes200DataItem) {
+  const snapshot = (episode as { reasonLabel?: string | null }).reasonLabel;
+  return operationalReasonLabel(episode.reasonCode, snapshot);
+}
+
+function isOpenStatus(status: ListOperationalEpisodes200DataItem["status"]) {
+  return status === "SOLICITADA" || status === "ATIVA" || status === "AGUARDANDO_REVISAO";
+}
+
 /**
- * Cartão + drawer de pausas e paralisações na Visão Geral.
+ * Acesso a pausa e paralisação na Visão Geral via menu do cabeçalho.
+ * Fluxos, histórico e permissões permanecem; sem cartão intermediário no quadro.
  */
 export function OperationalEpisodesCard({
   projectId,
@@ -96,16 +120,19 @@ export function OperationalEpisodesCard({
   members = null,
   refreshKey = 0,
   onChanged,
+  headerSlot = null,
 }: {
   projectId: string;
   permission: ProjectPermissionContext;
   members?: ReadonlyArray<ProjectMemberView> | null;
   refreshKey?: number;
   onChanged?: () => void;
+  /** Slot do cabeçalho do projeto para o menu de ações operacionais. */
+  headerSlot?: HTMLElement | null;
 }) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [version, setVersion] = useState(0);
-  const [filter, setFilter] = useState<"all" | "PAUSA" | "PARALISACAO">("all");
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const [requestOpen, setRequestOpen] = useState(false);
   const [paralysisOpen, setParalysisOpen] = useState(false);
@@ -166,15 +193,11 @@ export function OperationalEpisodesCard({
   const episodes = state.status === "ready" ? state.episodes : [];
   const operationalState = (state.status === "ready" ? state.operationalState : "NORMAL") as OperationalState;
   const orphan = state.status === "ready" ? state.orphanOperationalState : false;
-  const openEpisode = episodes.find(
-    (item) => item.status === "SOLICITADA" || item.status === "ATIVA" || item.status === "AGUARDANDO_REVISAO",
-  );
-  const visible = episodes.filter((item) => filter === "all" || item.kind === filter);
-  const preview = visible.slice(0, CARD_PREVIEW);
-  const remaining = Math.max(0, visible.length - CARD_PREVIEW);
+  const openEpisode = episodes.find((item) => isOpenStatus(item.status)) ?? null;
+  const hasHistory = episodes.length > 0;
 
-  const canRequest = canRequestPauseUi(permission) && operationalState === "NORMAL";
-  const canParalyze = canRegisterParalysisUi(permission) && operationalState === "NORMAL";
+  const canRequest = canRequestPauseUi(permission) && operationalState === "NORMAL" && !openEpisode;
+  const canParalyze = canRegisterParalysisUi(permission) && operationalState === "NORMAL" && !openEpisode;
   const canDecide =
     openEpisode?.kind === "PAUSA" &&
     openEpisode.status === "SOLICITADA" &&
@@ -198,145 +221,90 @@ export function OperationalEpisodesCard({
     orphan &&
     ((operationalState === "PAUSADO" && canResumePauseUi(permission)) ||
       (operationalState === "PARALISADO" && canResolveParalysisUi(permission)));
+  const canAttach = Boolean(openEpisode);
 
-  const actions = (
-    <div className="flex flex-wrap gap-2">
-      {canRequest ? (
-        <Button type="button" size="sm" variant="outline" onClick={() => setRequestOpen(true)}>
-          Solicitar pausa
-        </Button>
-      ) : null}
-      {canParalyze ? (
-        <Button type="button" size="sm" variant="outline" onClick={() => setParalysisOpen(true)}>
-          Registrar impedimento
-        </Button>
-      ) : null}
-      {canDecide ? (
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => {
-            setTarget(openEpisode!);
-            setDecideOpen(true);
-          }}
-        >
-          Decidir pausa
-        </Button>
-      ) : null}
-      {canExtend ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            setTarget(openEpisode!);
-            setExtendOpen(true);
-          }}
-        >
-          Prorrogar
-        </Button>
-      ) : null}
-      {canResume ? (
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => {
-            setTarget(openEpisode!);
-            setResumeOpen(true);
-          }}
-        >
-          Retomar
-        </Button>
-      ) : null}
-      {canEscalate ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            setTarget(openEpisode!);
-            setEscalateOpen(true);
-          }}
-        >
-          Escalar
-        </Button>
-      ) : null}
-      {canResolve ? (
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => {
-            setTarget(openEpisode!);
-            setResolveOpen(true);
-          }}
-        >
-          Encerrar paralisação
-        </Button>
-      ) : null}
-      {canRestoreOrphan ? (
-        <Button type="button" size="sm" onClick={() => setRestoreOpen(true)}>
-          {operationalState === "PAUSADO" ? "Retomar" : "Encerrar paralisação"}
-        </Button>
-      ) : null}
-    </div>
+  const hasMenuActions =
+    canRequest ||
+    canParalyze ||
+    canDecide ||
+    canExtend ||
+    canResume ||
+    canEscalate ||
+    canResolve ||
+    canRestoreOrphan ||
+    canAttach ||
+    hasHistory;
+
+  const menu = (
+    <OperationalActionsMenu
+      canRequest={canRequest}
+      canParalyze={canParalyze}
+      canDecide={canDecide}
+      canExtend={canExtend}
+      canResume={canResume}
+      canEscalate={canEscalate}
+      canResolve={canResolve}
+      canRestoreOrphan={canRestoreOrphan}
+      restoreLabel={operationalState === "PAUSADO" ? "Retomar" : "Encerrar paralisação"}
+      canAttach={canAttach}
+      hasHistory={hasHistory}
+      onRequest={() => setRequestOpen(true)}
+      onParalyze={() => setParalysisOpen(true)}
+      onDecide={() => {
+        setTarget(openEpisode);
+        setDecideOpen(true);
+      }}
+      onExtend={() => {
+        setTarget(openEpisode);
+        setExtendOpen(true);
+      }}
+      onResume={() => {
+        setTarget(openEpisode);
+        setResumeOpen(true);
+      }}
+      onEscalate={() => {
+        setTarget(openEpisode);
+        setEscalateOpen(true);
+      }}
+      onResolve={() => {
+        setTarget(openEpisode);
+        setResolveOpen(true);
+      }}
+      onRestore={() => setRestoreOpen(true)}
+      onAttach={() => {
+        if (!openEpisode) return;
+        setTarget(openEpisode);
+        setEvidenceOpen(true);
+      }}
+      onHistory={() => setHistoryOpen(true)}
+    />
   );
+
+  const headerMenu = headerSlot && state.status === "ready" && hasMenuActions ? createPortal(menu, headerSlot) : null;
 
   return (
     <>
-      <SectionCard
-        icon={History}
-        title="Pausa e paralisação"
-        subtitle="Episódios operacionais com revisão, aprovações e evidências"
-        tone="purple"
-        expandable={visible.length > 0}
-        moreLabel={remaining > 0 ? `Mostrar mais ${remaining}` : `Ver histórico (${episodes.length})`}
-        action={<Badge variant="secondary">{OPERATIONAL_STATE_LABEL[operationalState]}</Badge>}
-        footer={actions}
-        drawer={
-          episodes.length > 0
-            ? {
-                title: "Pausa e paralisação",
-                description: "Histórico de episódios, decisões, datas de revisão e evidências.",
-                content: (
-                  <OperationalDrawerContent
-                    episodes={episodes}
-                    members={members}
-                    filter={filter}
-                    onFilter={setFilter}
-                    onAttach={(episode) => {
-                      setTarget(episode);
-                      setEvidenceOpen(true);
-                    }}
-                  />
-                ),
-              }
-            : undefined
-        }
-      >
-        {state.status === "loading" ? (
-          <div className="flex flex-col gap-3" aria-busy="true">
-            {[0, 1, 2].map((key) => (
-              <Skeleton key={key} className="h-12 w-full" />
-            ))}
-          </div>
-        ) : state.status === "error" ? (
-          <p className="text-xs text-muted-foreground">Não foi possível carregar os episódios.</p>
-        ) : preview.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            {orphan
-              ? operationalState === "PAUSADO"
-                ? "Este projeto está pausado. Use Retomar para voltar à execução."
-                : "Este projeto está paralisado. Use Encerrar paralisação para voltar à execução."
-              : "Nenhuma pausa ou paralisação registrada."}
-          </p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border/70 dark:divide-border">
-            {preview.map((episode) => (
-              <EpisodeRow key={episode.id} episode={episode} members={members} />
-            ))}
-          </ul>
-        )}
-      </SectionCard>
+      {headerMenu}
+
+      {hasHistory ? (
+        <OverviewDetailDrawer
+          open={historyOpen}
+          onOpenChange={setHistoryOpen}
+          title="Histórico operacional"
+          description="Episódios de pausa e paralisação, decisões, revisões e evidências."
+          icon={PauseCircle}
+          iconClassName={SECTION_TONE.purple}
+        >
+          <OperationalDrawerContent
+            episodes={episodes}
+            members={members}
+            onAttach={(episode) => {
+              setTarget(episode);
+              setEvidenceOpen(true);
+            }}
+          />
+        </OverviewDetailDrawer>
+      ) : null}
 
       <RequestPauseDialog projectId={projectId} open={requestOpen} onOpenChange={setRequestOpen} onDone={reload} />
       <RegisterParalysisDialog
@@ -372,6 +340,128 @@ export function OperationalEpisodesCard({
   );
 }
 
+function OperationalActionsMenu({
+  canRequest,
+  canParalyze,
+  canDecide,
+  canExtend,
+  canResume,
+  canEscalate,
+  canResolve,
+  canRestoreOrphan,
+  restoreLabel,
+  canAttach,
+  hasHistory,
+  onRequest,
+  onParalyze,
+  onDecide,
+  onExtend,
+  onResume,
+  onEscalate,
+  onResolve,
+  onRestore,
+  onAttach,
+  onHistory,
+}: {
+  canRequest: boolean;
+  canParalyze: boolean;
+  canDecide: boolean;
+  canExtend: boolean;
+  canResume: boolean;
+  canEscalate: boolean;
+  canResolve: boolean;
+  canRestoreOrphan: boolean;
+  restoreLabel: string;
+  canAttach: boolean;
+  hasHistory: boolean;
+  onRequest: () => void;
+  onParalyze: () => void;
+  onDecide: () => void;
+  onExtend: () => void;
+  onResume: () => void;
+  onEscalate: () => void;
+  onResolve: () => void;
+  onRestore: () => void;
+  onAttach: () => void;
+  onHistory: () => void;
+}) {
+  const episodeActions = canDecide || canExtend || canResume || canEscalate || canResolve || canRestoreOrphan || canAttach;
+  const createActions = canRequest || canParalyze;
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button type="button" size="sm" variant="secondary" className="gap-1.5" aria-label="Ações de pausa e paralisação" />}
+      >
+        <PauseCircle aria-hidden="true" className="size-3.5" />
+        Operação
+        <ChevronDown aria-hidden="true" className="size-3.5 opacity-70" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={8} className="w-64 rounded-xl p-1.5 shadow-lg">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="px-2.5 pt-1.5 pb-2 text-[11px] font-bold tracking-[0.08em] text-muted-foreground uppercase">
+            Pausa e paralisação
+          </DropdownMenuLabel>
+          {canRequest ? (
+            <DropdownMenuItem className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium" onClick={onRequest}>
+              <PauseCircle className="size-4 text-primary" aria-hidden="true" />
+              Solicitar pausa
+            </DropdownMenuItem>
+          ) : null}
+          {canParalyze ? (
+            <DropdownMenuItem className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium" onClick={onParalyze}>
+              <ShieldAlert className="size-4 text-status-attention-ink" aria-hidden="true" />
+              Registrar impedimento
+            </DropdownMenuItem>
+          ) : null}
+          {canDecide ? (
+            <DropdownMenuItem className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium" onClick={onDecide}>
+              Decidir pausa
+            </DropdownMenuItem>
+          ) : null}
+          {canResume ? (
+            <DropdownMenuItem className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium" onClick={onResume}>
+              Retomar
+            </DropdownMenuItem>
+          ) : null}
+          {canResolve ? (
+            <DropdownMenuItem className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium" onClick={onResolve}>
+              Encerrar paralisação
+            </DropdownMenuItem>
+          ) : null}
+          {canRestoreOrphan ? (
+            <DropdownMenuItem className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium" onClick={onRestore}>
+              {restoreLabel}
+            </DropdownMenuItem>
+          ) : null}
+          {canExtend ? (
+            <DropdownMenuItem className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium" onClick={onExtend}>
+              Prorrogar
+            </DropdownMenuItem>
+          ) : null}
+          {canEscalate ? (
+            <DropdownMenuItem className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium" onClick={onEscalate}>
+              Escalar
+            </DropdownMenuItem>
+          ) : null}
+          {canAttach ? (
+            <DropdownMenuItem className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium" onClick={onAttach}>
+              Anexar evidência
+            </DropdownMenuItem>
+          ) : null}
+          {(createActions || episodeActions) && hasHistory ? <DropdownMenuSeparator className="my-1.5" /> : null}
+          {hasHistory ? (
+            <DropdownMenuItem className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium" onClick={onHistory}>
+              <History className="size-4 text-muted-foreground" aria-hidden="true" />
+              Consultar histórico
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function episodeOwnerLabel(episode: ListOperationalEpisodes200DataItem, members: ReadonlyArray<ProjectMemberView> | null) {
   if (episode.resolutionOwnerLabel?.trim()) return episode.resolutionOwnerLabel.trim();
   if (episode.resolutionOwnerId && members) {
@@ -392,8 +482,35 @@ function EpisodeRow({
   const kindLabel = episode.kind === "PAUSA" ? "Pausa" : "Impedimento";
   const owner = episodeOwnerLabel(episode, members);
   const ownerKind = resolutionOwnerKindLabel(episode.resolutionOwnerKind);
+  const reason = episodeReasonLabel(episode);
+  const startAt = episode.actualStartAt ?? episode.plannedStartAt;
+  const resumeLabel = episode.kind === "PARALISACAO" ? "Previsão" : "Retomada";
+  const duration = durationLabel(episode);
+  const chips = [
+    startAt ? { key: "start", icon: CalendarClock, label: `Início ${shortDate(startAt)}` } : null,
+    episode.plannedResumeAt
+      ? { key: "resume", icon: Timer, label: `${resumeLabel} ${shortDate(episode.plannedResumeAt)}` }
+      : null,
+    episode.reviewAt || episode.reviewDue
+      ? {
+          key: "review",
+          icon: History,
+          label: `Revisão ${shortDate(episode.reviewAt)}`,
+          warn: episode.reviewDue,
+        }
+      : null,
+    duration !== "—" ? { key: "duration", icon: Timer, label: `Duração ${duration}` } : null,
+    episode.frozenDelayDaysSnapshot != null
+      ? {
+          key: "frozen",
+          icon: PauseCircle,
+          label: `Atraso congelado ${episode.frozenDelayDaysSnapshot}d`,
+        }
+      : null,
+  ].filter((chip): chip is { key: string; icon: typeof CalendarClock; label: string; warn?: boolean } => chip != null);
+
   return (
-    <li className="flex gap-3 py-2.5">
+    <li className="flex gap-3 py-4">
       <span
         className={cn(
           "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full ring-1 ring-inset",
@@ -407,26 +524,43 @@ function EpisodeRow({
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <p className="text-sm font-semibold text-foreground">
-            {kindLabel} · {operationalReasonLabel(episode.reasonCode, (episode as { reasonLabel?: string | null }).reasonLabel)}
-          </p>
-          <Badge variant="outline" className="text-[10px]">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{kindLabel}</p>
+            <p className="text-sm font-semibold text-foreground">{reason}</p>
+          </div>
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset",
+              STATUS_TONE[episode.status],
+            )}
+          >
             {STATUS_LABEL[episode.status]}
-          </Badge>
+          </span>
         </div>
-        <p className="mt-0.5 line-clamp-2 text-[13px] text-muted-foreground">{episode.justification}</p>
+        <p className="mt-1 text-[13px] text-muted-foreground">{episode.justification}</p>
         {owner || ownerKind ? (
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            Responsável{ownerKind ? ` (${ownerKind})` : ""}: {owner ?? "—"}
+          <p className="mt-1.5 text-[11px] text-muted-foreground">
+            Responsável{ownerKind ? ` (${ownerKind})` : ""}: <span className="font-medium text-foreground/80">{owner ?? "—"}</span>
           </p>
         ) : null}
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          Início {shortDate(episode.actualStartAt ?? episode.plannedStartAt)} ·{" "}
-          {episode.kind === "PARALISACAO" ? "Previsão" : "Retomada"} {shortDate(episode.plannedResumeAt)} · Revisão{" "}
-          {shortDate(episode.reviewAt)} · Duração {durationLabel(episode)}
-          {episode.frozenDelayDaysSnapshot != null ? ` · Atraso congelado ${episode.frozenDelayDaysSnapshot}d` : ""}
-          {episode.reviewDue ? " · Revisão vencida" : ""}
-        </p>
+        {chips.length > 0 ? (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {chips.map((chip) => (
+              <span
+                key={chip.key}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium",
+                  chip.warn
+                    ? "border-status-attention/40 bg-status-attention-soft text-status-attention-ink"
+                    : "border-border/70 bg-card/80 text-muted-foreground dark:border-border",
+                )}
+              >
+                <chip.icon className="size-3" aria-hidden="true" />
+                {chip.label}
+              </span>
+            ))}
+          </div>
+        ) : null}
       </div>
     </li>
   );
@@ -435,16 +569,13 @@ function EpisodeRow({
 function OperationalDrawerContent({
   episodes,
   members,
-  filter,
-  onFilter,
   onAttach,
 }: {
   episodes: ListOperationalEpisodes200DataItem[];
   members: ReadonlyArray<ProjectMemberView> | null;
-  filter: "all" | "PAUSA" | "PARALISACAO";
-  onFilter: (value: "all" | "PAUSA" | "PARALISACAO") => void;
   onAttach: (episode: ListOperationalEpisodes200DataItem) => void;
 }) {
+  const [filter, setFilter] = useState<EpisodeFilter>("all");
   const pauseCount = episodes.filter((item) => item.kind === "PAUSA").length;
   const paralysisCount = episodes.filter((item) => item.kind === "PARALISACAO").length;
   const visible = episodes.filter((item) => filter === "all" || item.kind === filter);
@@ -454,7 +585,7 @@ function OperationalDrawerContent({
       <DrawerNav
         label="Filtrar episódios"
         active={filter}
-        onSelect={(id) => onFilter(id as "all" | "PAUSA" | "PARALISACAO")}
+        onSelect={(id) => setFilter(id as EpisodeFilter)}
         items={[
           { id: "all", label: "Todos", icon: History, count: episodes.length },
           { id: "PAUSA", label: "Pausas", icon: PauseCircle, count: pauseCount },
@@ -462,24 +593,32 @@ function OperationalDrawerContent({
         ]}
       />
 
-      <DrawerCard icon={History} title="Episódios" aside={<DrawerCount value={visible.length} />} className="p-6">
+      <DrawerCard icon={PauseCircle} title="Episódios" aside={<DrawerCount value={visible.length} />} className="p-6">
         {visible.length === 0 ? (
           <DrawerEmpty>Nenhum episódio neste filtro.</DrawerEmpty>
         ) : (
           <ul className="flex flex-col divide-y divide-border/70 dark:divide-border">
             {visible.map((episode) => (
-              <li key={episode.id} className="py-4">
+              <li key={episode.id} className="py-1">
                 <EpisodeRow episode={episode} members={members} />
-                <div className="mt-2 flex flex-wrap gap-2 pl-11">
-                  <Button type="button" size="sm" variant="outline" onClick={() => onAttach(episode)}>
-                    Anexar evidência
-                  </Button>
+                <div className="mt-1 mb-3 flex flex-col gap-2 pl-11">
                   {episode.decisionNote ? (
-                    <span className="text-[11px] text-muted-foreground">Decisão: {episode.decisionNote}</span>
+                    <p className="rounded-lg bg-muted/40 px-2.5 py-1.5 text-[12px] text-muted-foreground">
+                      <span className="font-semibold text-foreground/80">Decisão: </span>
+                      {episode.decisionNote}
+                    </p>
                   ) : null}
                   {episode.resolutionNote ? (
-                    <span className="text-[11px] text-muted-foreground">Resolução: {episode.resolutionNote}</span>
+                    <p className="rounded-lg bg-muted/40 px-2.5 py-1.5 text-[12px] text-muted-foreground">
+                      <span className="font-semibold text-foreground/80">Resolução: </span>
+                      {episode.resolutionNote}
+                    </p>
                   ) : null}
+                  <div>
+                    <Button type="button" size="sm" variant="outline" onClick={() => onAttach(episode)}>
+                      Anexar evidência
+                    </Button>
+                  </div>
                 </div>
               </li>
             ))}
@@ -553,7 +692,7 @@ function EpisodeEvidenceDialog({
     >
       <EditDialogContent className="sm:max-w-[520px]">
         <EditDialogHeader
-          icon={History}
+          icon={PauseCircle}
           title="Anexar evidência"
           details="Informe título e link do documento vinculado ao episódio de pausa ou paralisação."
           onClose={close}

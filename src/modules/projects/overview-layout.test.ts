@@ -6,10 +6,10 @@ import { DEFAULT_WIDGETS, moveWidget, introduceNewWidgets, NEW_WIDGETS, normaliz
 const ids = (list: { id: string }[]) => list.map((item) => item.id);
 
 describe("Layout da Visão Geral (grid de 12 colunas, por linhas)", () => {
-  it("o padrão segue a ordem de leitura: Sobre | Equipe, Resumo (total), Linha do tempo | Marcos, Operação | Evidências e Prazo (total)", () => {
-    assert.deepEqual(ids(DEFAULT_WIDGETS), ["sobre", "equipe", "resumo", "historico", "marcos", "operacao", "evidencias", "planejamento"]);
+  it("o padrão segue a ordem de leitura: Sobre | Equipe, Resumo (total), Linha do tempo | Marcos, Evidências e Prazo (total)", () => {
+    assert.deepEqual(ids(DEFAULT_WIDGETS), ["sobre", "equipe", "resumo", "historico", "marcos", "evidencias", "planejamento"]);
     const placed = placeWidgets(DEFAULT_WIDGETS);
-    assert.deepEqual(placed.map((item) => item.span), [6, 6, 12, 6, 6, 6, 6, 12]);
+    assert.deepEqual(placed.map((item) => item.span), [6, 6, 12, 6, 6, 6, 12]);
   });
 
   it("Resultados, Situação e Evoluções ficam fora do padrão, mas continuam em layouts salvos que os incluem", () => {
@@ -28,10 +28,11 @@ describe("Layout da Visão Geral (grid de 12 colunas, por linhas)", () => {
     assert.deepEqual(normalizeWidgets([]), DEFAULT_WIDGETS);
   });
 
-  it("ignora Conformidade de Entrega em layouts salvos (saiu da Visão Geral)", () => {
+  it("ignora Conformidade de Entrega e Pausa/paralisação em layouts salvos (sairam do quadro permanente)", () => {
     const result = normalizeWidgets([
       { id: "sobre", wide: false },
       { id: "conformidade", wide: true },
+      { id: "operacao", wide: false },
       { id: "planejamento", wide: true },
     ]);
     assert.deepEqual(ids(result), ["sobre", "planejamento"]);
@@ -88,7 +89,6 @@ describe("Layout da Visão Geral (grid de 12 colunas, por linhas)", () => {
         ["resumo", 1],
         ["historico", 2],
         ["marcos", 2],
-        ["operacao", 3],
         ["evidencias", 3],
         ["planejamento", 4],
       ],
@@ -97,8 +97,8 @@ describe("Layout da Visão Geral (grid de 12 colunas, por linhas)", () => {
     assert.notEqual(shifted.get("sobre"), shifted.get("resultados"));
   });
 
-  it("oferece o widget de operação uma vez nos layouts já salvos", () => {
-    assert.deepEqual(NEW_WIDGETS, ["operacao"]);
+  it("não oferece mais o widget de operação nos layouts salvos", () => {
+    assert.deepEqual(NEW_WIDGETS, []);
     const layout = [
       { id: "sobre" as const, wide: false },
       { id: "equipe" as const, wide: false },
@@ -107,11 +107,7 @@ describe("Layout da Visão Geral (grid de 12 colunas, por linhas)", () => {
       { id: "planejamento" as const, wide: true },
     ];
     const introduced = introduceNewWidgets(layout, new Set());
-    // Marcos + evidências (médios) formam par na mesma linha; o widget novo entra depois do par.
-    assert.deepEqual(ids(introduced.widgets), ["sobre", "equipe", "marcos", "evidencias", "operacao", "planejamento"]);
-    assert.deepEqual(introduced.offered, ["operacao"]);
-
-    const again = introduceNewWidgets(introduced.widgets, new Set(introduced.offered));
-    assert.deepEqual(ids(again.widgets), ids(introduced.widgets));
+    assert.deepEqual(ids(introduced.widgets), ids(layout));
+    assert.deepEqual(introduced.offered, []);
   });
 });
