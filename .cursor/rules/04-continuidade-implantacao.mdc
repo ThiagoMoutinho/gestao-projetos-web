@@ -1,0 +1,15 @@
+---
+description: Diretrizes de continuidade e preparação para implantação (tarefa 139).
+alwaysApply: true
+---
+
+# Continuidade (tarefa 139)
+
+Espelho da regra do workspace. Texto canônico: `tasks/139.md` e `.cursor/rules/continuidade-implantacao.mdc` na raiz do workspace.
+
+- Continuar desenvolvimento local; preparar cada entrega para publicação futura.
+- Não interromper funcionalidades por pendências da tarefa 140.
+- Env vars para URLs/config; sem secrets no código; migrations incrementais.
+- Autorização centralizada no backend; UI só reflete.
+- Sem deploy/remoto/produção sem autorização explícita.
+- Relatório de entrega em toda tarefa (escopo, arquivos, testes, pendências, infra).

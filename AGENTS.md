@@ -66,6 +66,13 @@
 - Após implementar: apresentar arquivos modificados, componentes shadcn/ui utilizados, comportamento entregue, validações, limitações e decisões pendentes.
 - Se a solicitação disser 'analisar', 'especificar' ou 'sem implementar', não editar código, não criar migrations e não executar comandos que alterem dados.
 
+## 9. Continuidade e preparação para implantação (tarefa 139)
+- Continuar o desenvolvimento local; não parar funcionalidades por pendências de infra da tarefa 140.
+- Novas configurações de ambiente via variáveis (`NEXT_PUBLIC_API_URL`, `API_URL`, etc.); não fixar no código URLs só de localhost.
+- Sem credenciais no repositório; sem deploy/migrate remoto ou produção sem autorização explícita.
+- Relatório de cada tarefa: o que foi feito, arquivos, regras, banco, testes, problemas, pendências e necessidade de ação da infraestrutura.
+- Detalhes: `tasks/139.md` e regra do workspace `.cursor/rules/continuidade-implantacao.mdc`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
