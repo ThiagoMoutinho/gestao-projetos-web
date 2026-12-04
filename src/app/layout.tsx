@@ -21,8 +21,30 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  applicationName: "Gestão de Projetos — IGEPPS",
   title: "Gestão de Projetos",
   description: "Escritório de projetos do IGEPPS",
+  // PWA / instalação (Chrome e Edge no Windows). Manifest em app/manifest.ts (rota /manifest.webmanifest).
+  appleWebApp: {
+    capable: true,
+    title: "Gestão de Projetos",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
+  },
+};
+
+export const viewport = {
+  themeColor: "#13294f",
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
