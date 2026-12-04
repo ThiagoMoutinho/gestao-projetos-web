@@ -273,8 +273,9 @@ describe("painel da lista de projetos", () => {
   });
 
   it("calcula a saúde do portfólio só com os ativos", () => {
-    // Gama está em atenção sem atraso efetivo → entra em needsAction, não em delayed.
-    assert.deepEqual(portfolioHealth(rows), {
+    // Relógio fixo: Gama (plannedEndAt 2026-12-01) ainda não venceu → atenção sem atraso de prazo final.
+    const asOf = new Date("2026-11-15T12:00:00.000Z");
+    assert.deepEqual(portfolioHealth(rows, asOf), {
       total: 5,
       active: 4,
       critical: 2,
@@ -284,7 +285,7 @@ describe("painel da lista de projetos", () => {
       concluded: 1,
       averageDelay: 7,
     });
-    assert.equal(portfolioHealth([]).averageDelay, null);
+    assert.equal(portfolioHealth([], asOf).averageDelay, null);
   });
 
   it("não mistura críticos arquivados nos badges de Precisam de ação", () => {
@@ -299,7 +300,7 @@ describe("painel da lista de projetos", () => {
         overdueTasks: 1,
       }),
     ];
-    const health = portfolioHealth(withArchivedCritical);
+    const health = portfolioHealth(withArchivedCritical, new Date("2026-11-15T12:00:00.000Z"));
     assert.equal(statusChips(withArchivedCritical).find((chip) => chip.key === "CRITICO")?.value, 3);
     assert.equal(health.critical, 2);
     assert.equal(health.attention, 1);
