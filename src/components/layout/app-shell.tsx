@@ -26,12 +26,16 @@ export function AppShell({
       <SidebarProvider
         defaultOpen={defaultOpen}
         style={{ "--header-height": "4.34rem", "--sidebar-width": "16.5rem", "--sidebar-width-icon": "4.5rem" } as CSSProperties}
-        className="min-h-svh flex-1 flex-col bg-background"
+        /*
+         * fixed inset-0: ocupa exatamente a área visível do navegador (não depende de %/svh).
+         * Cabeçalho sempre inteiro no topo; documento sem rolagem; rolagem só no inset.
+         */
+        className="fixed inset-0 flex min-h-0 w-full flex-col overflow-hidden bg-background"
       >
         <AppHeader user={user} />
-        <div className="flex min-w-0 flex-1">
-          <AppSidebar className="top-(--header-height) h-[calc(100svh-var(--header-height))]!" />
-          <SidebarInset className="min-w-0 bg-transparent">
+        <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          <AppSidebar className="top-(--header-height)! bottom-0! h-auto!" />
+          <SidebarInset className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden bg-transparent">
             <AppBreadcrumb />
             <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 pt-2 md:px-6 md:pt-2 md:pb-6 xl:px-8">{children}</div>
           </SidebarInset>

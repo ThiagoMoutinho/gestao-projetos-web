@@ -576,7 +576,22 @@
   }
   html {
     @apply font-sans;
-    /* Reserva a largura da barra de rolagem e evita salto ao abrir/fechar Sheet/Dialog. */
+    /*
+     * Login e páginas sem shell: reserva a largura da barra e evita salto ao abrir Sheet/Dialog.
+     * No shell autenticado a rolagem é do inset (abaixo); o gutter do html não pinta faixa ao lado do cabeçalho.
+     */
+    scrollbar-gutter: stable;
+    background-color: var(--background);
+  }
+  /*
+   * Shell autenticado (fixed inset-0): documento sem rolagem; evita salto de gutter no html.
+   * Rolagem e gutter ficam no inset.
+   */
+  html:has([data-slot="sidebar-wrapper"]) {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+  }
+  [data-slot="sidebar-inset"] {
     scrollbar-gutter: stable;
   }
 }

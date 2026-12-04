@@ -30,14 +30,15 @@ export default async function LoginPage() {
       <LoginBrandPanel />
 
       <section
-        className="relative flex flex-col bg-[color-mix(in_oklch,var(--background),var(--primary)_4%)]"
+        className="relative flex min-h-0 flex-col bg-[color-mix(in_oklch,var(--background),var(--primary)_4%)]"
       >
         <div className="absolute top-5 right-5 z-10 sm:top-6 sm:right-6">
           <AccessibilityMenu />
         </div>
 
-        <div className="flex flex-1 flex-col justify-center px-6 py-16 sm:px-10">
-          <div className="mx-auto w-full max-w-[26rem]">
+        {/* my-auto (não justify-center): se o formulário for mais alto que a tela, o topo permanece acessível e a página rola; com justify-center o overflow superior ficava cortado e sem scroll. */}
+        <div className="flex min-h-0 flex-1 flex-col px-6 py-16 sm:px-10">
+          <div className="mx-auto my-auto w-full max-w-[26rem]">
             <div className="space-y-4">
               <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Lock className="size-5" aria-hidden="true" />

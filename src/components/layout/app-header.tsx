@@ -24,8 +24,9 @@ export function AppHeader({ user }: { user: AppUser }) {
   const { toggleSidebar, open, openMobile, isMobile } = useSidebar();
   const expanded = isMobile ? openMobile : open;
 
+  // relative (não sticky): o shell autenticado não rola o documento — o cabeçalho já é a faixa fixa do topo.
   return (
-    <header className="sticky top-0 z-30 flex h-(--header-height) shrink-0 items-center gap-3 border-b border-bar-border bg-bar pr-4 text-bar-foreground md:gap-4 md:pr-6">
+    <header className="relative z-30 flex h-(--header-height) shrink-0 items-center gap-3 border-b border-bar-border bg-bar pr-4 text-bar-foreground md:gap-4 md:pr-6">
       {/* Mesma largura do menu recolhido: o botão fica centrado sobre a coluna de ícones. */}
       <div className="flex w-16 shrink-0 justify-center md:w-(--sidebar-width-icon)">
       <Button
@@ -48,7 +49,7 @@ export function AppHeader({ user }: { user: AppUser }) {
         aria-label="IGEPPS — página inicial"
         className="shrink-0 rounded-md focus-visible:ring-2 focus-visible:ring-bar-foreground/60 focus-visible:outline-none"
       >
-        <Image src="/brand/igepps-logo-light.png" alt="IGEPPS" width={592} height={190} priority className="h-[37px] w-auto -translate-y-[3px]" />
+        <Image src="/brand/igepps-logo-light.png" alt="IGEPPS" width={592} height={190} priority className="h-[37px] w-auto" />
       </Link>
       <div className="flex min-w-0 flex-1 justify-center">
         <HeaderSearch />

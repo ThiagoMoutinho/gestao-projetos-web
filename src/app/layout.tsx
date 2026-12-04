@@ -30,9 +30,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} min-h-svh antialiased`}
     >
-      <body className="min-h-full">
+      {/* min-h-svh: login e páginas públicas. Com shell autenticado, globals.css força height:100%. */}
+      <body className="min-h-svh">
         <Script id="palette-bootstrap" strategy="beforeInteractive">
           {paletteBootstrapScript()}
         </Script>
