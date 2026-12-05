@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, ChevronRight, FileSpreadsheet, Flag, Folder, Plus, type LucideIcon } from "lucide-react";
 
 import { PageLoadError } from "@/components/page-load-error";
@@ -17,6 +17,13 @@ import {
 import { EapWorkbench, MilestoneRow, PhaseRow, TaskRow, filterPhases, idleEapFilter, type EapListFilter, type RowActions } from "./eap-board";
 import { EapCreateSheet, type EapCreateRequest } from "./eap-create";
 import { EapDeleteDialog, type EapDeleteRequest } from "./eap-delete-dialog";
+import {
+  isPhaseExpanded,
+  readPhaseExpansion,
+  setPhaseExpanded,
+  writePhaseExpansion,
+  type PhaseExpansionMap,
+} from "./eap-expansion";
 import { EapImportSheet } from "./eap-import-sheet";
 import { readPhases } from "./load-project-detail";
 import { EapDetail, eapCode } from "./eap-detail-view";
@@ -51,6 +58,9 @@ export function ProjectEap({
   onBack?: () => void;
 }) {
   const [items, setItems] = useState(phases);
+  // Expansão: null = ainda não leu o localStorage. Só monta as fases depois, já com o open certo
+  // (evita o flash aberto → fechado animado no reload).
+  const [phaseExpansion, setPhaseExpansion] = useState<PhaseExpansionMap | null>(null);
   const [selection, setSelection] = useState<EapSelection | null>(() => {
     const phase = initialMilestoneId ? phases?.find((entry) => entry.milestones?.some((milestone) => milestone.id === initialMilestoneId)) : undefined;
     return phase && initialMilestoneId ? { kind: "milestone", phaseId: phase.id, milestoneId: initialMilestoneId } : null;
@@ -58,6 +68,21 @@ export function ProjectEap({
   const [pending, setPending] = useState<EapSelection | "close" | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<EapListFilter>(idleEapFilter);
+
+  useLayoutEffect(() => {
+    setPhaseExpansion(readPhaseExpansion(window.localStorage, projectId));
+  }, [projectId]);
+
+  const handlePhaseOpenChange = useCallback(
+    (phaseId: string, open: boolean) => {
+      setPhaseExpansion((current) => {
+        const next = setPhaseExpanded(current ?? {}, phaseId, open);
+        writePhaseExpansion(window.localStorage, projectId, next);
+        return next;
+      });
+    },
+    [projectId],
+  );
   const [create, setCreate] = useState<EapCreateRequest | null>(null);
   const [startEditing, setStartEditing] = useState(false);
   const [panelEditing, setPanelEditing] = useState(false);
@@ -502,55 +527,63 @@ export function ProjectEap({
           </div>
         }
       >
-        {visible.map(({ phase, tasks, milestones }) => {
-            const phaseIndex = items.findIndex((item) => item.id === phase.id);
-            return (
-              <PhaseRow
-                key={phase.id}
-                index={phaseIndex}
-                phase={phase}
-                showDivergence={access.canManageStructure}
-                selected={selection?.kind === "phase" && selection.phaseId === phase.id}
-                onOpen={() => requestSelect({ kind: "phase", phaseId: phase.id })}
-                actions={phaseActions(phase.id, phaseIndex)}
-                onAddItem={access.canCreateItems && tasks !== null && !filtering ? (kind) => setCreate(kind === "phase" ? { kind } : { kind, phaseId: phase.id }) : undefined}
-                reorderable={canReorderPhases}
-                dragging={draggingPhaseId === phase.id}
-                dragOver={dragOverPhaseId === phase.id && draggingPhaseId !== phase.id}
-                onDragStartPhase={() => setDraggingPhaseId(phase.id)}
-                onDragEndPhase={() => {
-                  setDraggingPhaseId(null);
-                  setDragOverPhaseId(null);
-                }}
-                onDragOverPhase={() => setDragOverPhaseId(phase.id)}
-                onDropPhase={(sourceId) => {
-                  if (sourceId && !sourceId.startsWith("milestone:") && !sourceId.startsWith("task:")) {
-                    void placePhase(sourceId, phase.id);
+        {phaseExpansion === null ? (
+          <div className="min-h-32" aria-busy="true" aria-label="Carregando a estrutura da EAP" />
+        ) : (
+          <div key="eap-tree-ready" className="motion-enter">
+            {visible.map(({ phase, tasks, milestones }) => {
+              const phaseIndex = items.findIndex((item) => item.id === phase.id);
+              return (
+                <PhaseRow
+                  key={phase.id}
+                  index={phaseIndex}
+                  phase={phase}
+                  open={isPhaseExpanded(phaseExpansion, phase.id)}
+                  onOpenChange={(open) => handlePhaseOpenChange(phase.id, open)}
+                  showDivergence={access.canManageStructure}
+                  selected={selection?.kind === "phase" && selection.phaseId === phase.id}
+                  onOpen={() => requestSelect({ kind: "phase", phaseId: phase.id })}
+                  actions={phaseActions(phase.id, phaseIndex)}
+                  onAddItem={access.canCreateItems && tasks !== null && !filtering ? (kind) => setCreate(kind === "phase" ? { kind } : { kind, phaseId: phase.id }) : undefined}
+                  reorderable={canReorderPhases}
+                  dragging={draggingPhaseId === phase.id}
+                  dragOver={dragOverPhaseId === phase.id && draggingPhaseId !== phase.id}
+                  onDragStartPhase={() => setDraggingPhaseId(phase.id)}
+                  onDragEndPhase={() => {
+                    setDraggingPhaseId(null);
+                    setDragOverPhaseId(null);
+                  }}
+                  onDragOverPhase={() => setDragOverPhaseId(phase.id)}
+                  onDropPhase={(sourceId) => {
+                    if (sourceId && !sourceId.startsWith("milestone:") && !sourceId.startsWith("task:")) {
+                      void placePhase(sourceId, phase.id);
+                    }
+                  }}
+                  renderTasks={tasks === null || tasks.length > 0 || (milestones !== null && milestones.length > 0 && tasks !== null)}
+                  renderMilestones={milestones === null || tasks === null}
+                  tasks={
+                    tasks === null ? (
+                      <p className="px-4 py-2 text-sm text-muted-foreground">Não foi possível consultar as tarefas desta fase.</p>
+                    ) : (
+                      (milestones === null ? tasks.filter((task) => !task.parentTaskId).map((task) => ({ kind: "task" as const, item: task })) : orderPhaseChildren(tasks, milestones)).map((child, index) =>
+                        renderChild(child, index, phase.id, phaseIndex, tasks),
+                      )
+                    )
                   }
-                }}
-                renderTasks={tasks === null || tasks.length > 0 || (milestones !== null && milestones.length > 0 && tasks !== null)}
-                renderMilestones={milestones === null || tasks === null}
-                tasks={
-                  tasks === null ? (
-                    <p className="px-4 py-2 text-sm text-muted-foreground">Não foi possível consultar as tarefas desta fase.</p>
-                  ) : (
-                    (milestones === null ? tasks.filter((task) => !task.parentTaskId).map((task) => ({ kind: "task" as const, item: task })) : orderPhaseChildren(tasks, milestones)).map((child, index) =>
-                      renderChild(child, index, phase.id, phaseIndex, tasks),
-                    )
-                  )
-                }
-                milestones={
-                  milestones === null ? (
-                    <p className="px-4 py-2 text-sm text-muted-foreground">Não foi possível consultar os marcos desta fase.</p>
-                  ) : tasks === null ? (
-                    milestones.map((milestone, index) =>
-                      renderChild({ kind: "milestone", item: milestone }, index, phase.id, phaseIndex, tasks),
-                    )
-                  ) : null
-                }
-              />
-            );
-          })}
+                  milestones={
+                    milestones === null ? (
+                      <p className="px-4 py-2 text-sm text-muted-foreground">Não foi possível consultar os marcos desta fase.</p>
+                    ) : tasks === null ? (
+                      milestones.map((milestone, index) =>
+                        renderChild({ kind: "milestone", item: milestone }, index, phase.id, phaseIndex, tasks),
+                      )
+                    ) : null
+                  }
+                />
+              );
+            })}
+          </div>
+        )}
       </EapWorkbench>
       <Sheet open={selection !== null} onOpenChange={(open) => { if (!open) requestClose(); }}>
         <SheetContent

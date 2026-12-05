@@ -285,6 +285,8 @@ export function PhaseRow({
   index,
   phase,
   selected,
+  open,
+  onOpenChange,
   tasks,
   milestones,
   onOpen,
@@ -305,6 +307,9 @@ export function PhaseRow({
   index: number;
   phase: ProjectPhaseView;
   selected: boolean;
+  /** Expansão controlada: independente de status/percentual; preferência do usuário. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   tasks: ReactNode;
   milestones: ReactNode;
   onOpen: () => void;
@@ -327,7 +332,8 @@ export function PhaseRow({
   const overdue = phaseIsOverdue(phase);
   return (
     <Collapsible
-      defaultOpen
+      open={open}
+      onOpenChange={onOpenChange}
       className={cn("group/collapsible border-b border-border/60 last:border-b-0", dragging && "opacity-60", dragOver && "shadow-[inset_0_2px_0_var(--primary)]")}
       onDragOver={(event) => {
         if (!reorderable) {
@@ -371,7 +377,15 @@ export function PhaseRow({
         ) : null} */}
         <div className="flex min-w-0 items-center">
           <CollapsibleTrigger
-            render={<Button type="button" variant="ghost" size="icon-sm" className="relative z-30 mr-0.5 size-8 text-muted-foreground" aria-label={`Expandir ${phase.name}`} />}
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="relative z-30 mr-0.5 size-8 text-muted-foreground"
+                aria-label={open ? `Recolher ${phase.name}` : `Expandir ${phase.name}`}
+              />
+            }
           >
             <ChevronRight className="transition-transform duration-200 ease-out group-data-open/collapsible:rotate-90 motion-reduce:transition-none" />
           </CollapsibleTrigger>
