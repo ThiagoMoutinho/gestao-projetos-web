@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Ban, CalendarIcon, Check, ChevronRight, Clock, List, Lock, Plus, RotateCcw } from "lucide-react";
+import { AlertTriangle, Ban, CalendarIcon, Check, ChevronRight, Clock, Info, Lock, Plus, RotateCcw } from "lucide-react";
 import { Suspense, use, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { FieldError, useFieldErrors } from "@/components/field-error";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { controlTransitionClassName } from "@/components/ui/control-motion";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { OptionCombobox, OptionMultiCombobox } from "@/components/option-combobox";
 import { ApiError } from "@/lib/api/fetcher";
 import { notifySuccess, reportFailure, showAlert } from "@/lib/feedback";
@@ -91,7 +92,6 @@ export function EapPanel({
   people,
   names,
   code,
-  projectName,
   onController,
   dirtyRef,
   onPhase,
@@ -105,7 +105,6 @@ export function EapPanel({
   people: EapPerson[] | null;
   names: Map<string, string> | null;
   code: string;
-  projectName: string;
   onController?: (controller: EapSaveController) => void;
   dirtyRef: RefObject<boolean>;
   onPhase: (phase: ProjectPhaseView) => void;
@@ -134,7 +133,6 @@ export function EapPanel({
           phase={phase}
           access={access}
           code={code}
-          projectName={projectName}
           people={people}
           names={names}
           dirtyRef={dirtyRef}
@@ -179,7 +177,6 @@ function PhaseEditor({
   phase,
   access,
   code,
-  projectName,
   people,
   names,
   dirtyRef,
@@ -190,7 +187,6 @@ function PhaseEditor({
   phase: ProjectPhaseView;
   access: EapAccess;
   code: string;
-  projectName: string;
   people: EapPerson[] | null;
   names: Map<string, string> | null;
   dirtyRef: RefObject<boolean>;
@@ -203,6 +199,7 @@ function PhaseEditor({
   const [name, setName] = useState(phase.name);
   const [description, setDescription] = useState(phase.description ?? "");
   const [responsibleId, setResponsibleId] = useState(phase.responsibleId ?? "");
+  const [priority, setPriority] = useState<TaskPriority>(phase.priority);
   const [suspending, setSuspending] = useState(false);
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [suspendText, setSuspendText] = useState("");
@@ -218,12 +215,14 @@ function PhaseEditor({
     (name.trim() !== phase.name ||
       emptyToNull(description) !== phase.description ||
       emptyToNull(responsibleId) !== phase.responsibleId ||
+      priority !== phase.priority ||
       emptyToNull(criteria) !== phase.completionCriteria);
 
   function publish(next: {
     name: string;
     description: string;
     responsibleId: string;
+    priority: TaskPriority;
     criteria: string;
     evidenceTitle: string;
     evidenceUrl: string;
@@ -233,13 +232,14 @@ function PhaseEditor({
         (next.name.trim() !== phase.name ||
           emptyToNull(next.description) !== phase.description ||
           emptyToNull(next.responsibleId) !== phase.responsibleId ||
+          next.priority !== phase.priority ||
           emptyToNull(next.criteria) !== phase.completionCriteria)) ||
       next.evidenceTitle.trim() !== "" ||
       next.evidenceUrl.trim() !== "";
   }
 
   function draft() {
-    return { name, description, responsibleId, criteria, evidenceTitle, evidenceUrl };
+    return { name, description, responsibleId, priority, criteria, evidenceTitle, evidenceUrl };
   }
 
   async function save() {
@@ -260,6 +260,7 @@ function PhaseEditor({
         ...(name.trim() !== phase.name ? { name: name.trim() } : {}),
         ...(emptyToNull(description) !== phase.description ? { description: emptyToNull(description) } : {}),
         ...(emptyToNull(responsibleId) !== phase.responsibleId ? { responsibleId: emptyToNull(responsibleId) } : {}),
+        ...(priority !== phase.priority ? { priority } : {}),
         ...(emptyToNull(criteria) !== phase.completionCriteria ? { completionCriteria: emptyToNull(criteria) } : {}),
       });
       if (response.status !== 200) {
@@ -303,23 +304,50 @@ function PhaseEditor({
 
   useSaveController(onController, () => void save(), saving, concluded);
   const progress = phaseProgress(phase);
+  const progressShown = progress.kind === "value" ? `${formatBasis(progress.basisPoints)}%` : progressLabel(progress);
 
   return (
     <div className="flex flex-col pb-4">
       <EditContext kind="phase" code={code} status={phase.statusLabel} statusKind={phaseStatusKind(phase.calculatedStatus)} />
-      <EditSection title="Informações básicas" subtitle="Identificação e organização do item">
+      <EditSection
+        title="Dados da fase"
+        subtitle="Identificação e andamento calculado pelos itens subordinados"
+        aside={<strong className="text-xs text-primary tabular-nums">{progressShown}</strong>}
+      >
+        <div className="mb-4">
+          {progress.kind === "value" ? (
+            <Progress
+              value={basisToPercent(progress.basisPoints)}
+              aria-label="Andamento consolidado da fase"
+              className="[&_[data-slot=progress-indicator]]:bg-primary [&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-muted"
+            />
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {progress.kind === "empty" ? "Ainda sem tarefas ou marcos para consolidar o andamento." : "Percentual indisponível para esta fase."}
+            </p>
+          )}
+        </div>
+
         {canEdit ? (
           <div className="grid grid-cols-1 gap-[13px] sm:grid-cols-2">
-            <EditText label="Nome do item *" value={name} onChange={(value) => { setName(value); clear("name"); publish({ ...draft(), name: value }); }} error={errors.name} full />
+            <EditText label="Nome *" value={name} onChange={(value) => { setName(value); clear("name"); publish({ ...draft(), name: value }); }} error={errors.name} full />
             <EditArea label="Descrição" value={description} onChange={(value) => { setDescription(value); publish({ ...draft(), description: value }); }} full />
-            <EditLocked label="Situação" hint="automática" value={phase.statusLabel} />
-            <EditLocked label="Item superior" value={projectName} />
             <AssigneeField people={people} value={responsibleId} onChange={(value) => { setResponsibleId(value); publish({ ...draft(), responsibleId: value }); }} />
+            <PriorityField value={priority} onChange={(value) => { setPriority(value); publish({ ...draft(), priority: value }); }} />
+            <EditArea
+              label="Critério de conclusão"
+              value={criteria}
+              placeholder="O que precisa estar pronto para concluir a fase."
+              onChange={(value) => { setCriteria(value); publish({ ...draft(), criteria: value }); }}
+              full
+            />
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-[13px] sm:grid-cols-2">
-            <EditLocked label="Nome do item" value={phase.name} />
+            <EditLocked label="Nome" value={phase.name} />
             <EditLocked label="Responsável" value={phase.responsibleName ?? "Não informado"} />
+            <EditLocked label="Prioridade" value={priorityLabel(phase.priority)} />
+            <EditArea label="Critério de conclusão" value={phase.completionCriteria ?? "Nenhum critério registrado."} onChange={() => undefined} disabled full />
             <div className="sm:col-span-2">
               <EditNotice
                 text={
@@ -331,37 +359,22 @@ function PhaseEditor({
             </div>
           </div>
         )}
-      </EditSection>
-      <EditSection title="Configuração da fase" subtitle="O andamento é calculado pelos itens subordinados" tone="accent" aside={<span className="inline-flex items-center gap-[5px] rounded-full bg-primary/10 px-2 py-[5px] text-[11px] font-semibold text-primary"><List className="size-3" aria-hidden="true" />Calculado</span>}>
-        <div className="mb-3.5 rounded-[7px] bg-muted/50 px-[11px] py-[11px]">
-          <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-            <span>Andamento consolidado</span>
-            <strong className="text-xs text-primary">{progress.kind === "value" ? `${formatBasis(progress.basisPoints)}%` : progressLabel(progress)}</strong>
-          </div>
-          {progress.kind === "value" ? (
-            <Progress value={basisToPercent(progress.basisPoints)} aria-label="Andamento consolidado da fase" className="[&_[data-slot=progress-indicator]]:bg-primary [&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-muted" />
-          ) : (
-            <p className="text-xs text-muted-foreground">{progress.kind === "empty" ? "Esta fase ainda não tem itens subordinados." : "O percentual desta fase não está disponível."}</p>
-          )}
-          <p className="mt-[9px] text-xs leading-normal text-muted-foreground">
-            A situação muda sozinha conforme as tarefas e os marcos. A fase só fica concluída quando todas as tarefas ativas estão em 100% e todos os marcos foram aceitos.
-          </p>
-        </div>
+
         {access.canManageStructure && !concluded ? (
-          <div className="mb-3.5 rounded-[7px] border border-border px-[11px] py-2.5">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs leading-normal text-muted-foreground">
+          <div className="mt-4 border-t border-border/60 pt-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="min-w-0 flex-1 text-xs leading-normal text-muted-foreground">
                 {phase.status === "SUSPENSA"
-                  ? "Fase suspensa pela gestão. Ao retomar, a situação volta a ser calculada pelos itens."
-                  : "Suspender interrompe a atualização automática da situação até a fase ser retomada."}
+                  ? "Fase suspensa. Ao retomar, a situação volta a ser calculada pelos itens."
+                  : "Suspender pausa o cálculo automático da situação até a retomada."}
               </span>
               {phase.status === "SUSPENSA" ? (
                 <Button type="button" variant="outline" className="h-9 shrink-0 px-3" loading={suspending} onClick={() => void toggleSuspension()}>
-                  {suspending ? "Salvando…" : "Retomar fase"}
+                  {suspending ? "Salvando…" : "Retomar"}
                 </Button>
               ) : suspendOpen ? null : (
                 <Button type="button" variant="outline" className="h-9 shrink-0 px-3" onClick={() => setSuspendOpen(true)}>
-                  Suspender fase
+                  Suspender
                 </Button>
               )}
             </div>
@@ -388,17 +401,6 @@ function PhaseEditor({
             </Reveal>
           </div>
         ) : null}
-        {canEdit ? (
-          <EditArea
-            label="Critério de conclusão"
-            value={criteria}
-            placeholder="Descreva o que precisa estar pronto para concluir a fase."
-            onChange={(value) => { setCriteria(value); publish({ ...draft(), criteria: value }); }}
-            full
-          />
-        ) : (
-          <EditArea label="Critério de conclusão" value={phase.completionCriteria ?? "Nenhum critério registrado."} onChange={() => undefined} disabled full />
-        )}
       </EditSection>
       <EvidenceSection
         projectId={projectId}
@@ -654,11 +656,6 @@ function TaskEditor({
           ) : (
             <EditLocked label="Descrição" value={task.description?.trim() || "Nenhuma descrição registrada."} />
           )}
-          {concluded ? (
-            <div className="sm:col-span-2">
-              <EditNotice text="Tarefa concluída: os campos ficam bloqueados. Para editar, volte o andamento para menos de 100% informando a justificativa da reabertura." />
-            </div>
-          ) : null}
           <EditLocked label="Situação" hint={cancelled ? "decisão da gestão" : "pelo andamento"} value={statusShown} />
           <EditLocked label="Item superior" value={phase.name} />
           {editable ? (
@@ -685,7 +682,34 @@ function TaskEditor({
           )}
         </div>
       </EditSection>
-      <EditSection title="Andamento da tarefa" subtitle="Atualização rápida do progresso registrado" tone="accent" aside={<strong className="text-xs text-primary">{progressShown}%</strong>}>
+      <EditSection
+        title="Andamento da tarefa"
+        subtitle="Atualização rápida do progresso registrado"
+        tone="accent"
+        aside={
+          <span className="flex items-center gap-2">
+            {concluded && canProgress && !cancelled ? (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      aria-label="Como editar uma tarefa concluída"
+                      className="grid size-7 shrink-0 place-items-center rounded-[9px] border border-primary/35 bg-primary/10 text-primary transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none"
+                    />
+                  }
+                >
+                  <Info className="size-3.5" aria-hidden="true" />
+                </TooltipTrigger>
+                <TooltipContent side="bottom" align="end" className="max-w-72 whitespace-normal text-left text-xs leading-relaxed">
+                  Campos de identificação bloqueados. Para reabrir a edição, reduza o andamento abaixo de 100% e informe a justificativa.
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
+            <strong className="text-xs text-primary tabular-nums">{progressShown}%</strong>
+          </span>
+        }
+      >
         {fromSubtasks ? (
           <>
             <Progress value={task.progressPercent} aria-label="Andamento da tarefa" className="mb-3 [&_[data-slot=progress-indicator]]:bg-primary [&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-muted" />

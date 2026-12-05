@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { AlertTriangle, CalendarIcon, Check, ChevronRight, Clock, Flag, List, Plus, X } from "lucide-react";
+import { AlertTriangle, CalendarIcon, Check, ChevronRight, Clock, Flag, Plus, X } from "lucide-react";
 import { ptBR } from "react-day-picker/locale";
 
 import { FieldError, useFieldErrors } from "@/components/field-error";
@@ -27,7 +27,7 @@ import { Reveal } from "./eap-reveal";
 import { deriveTaskStatus } from "./eap-status";
 import { impedimentTone } from "./eap-tones";
 import { EapContextStrip, EapPanelHeader, EapSection } from "./eap-ui";
-import { MILESTONE_TYPE_OPTIONS, phaseStatusLabel, taskStatusLabel } from "./project-records";
+import { MILESTONE_TYPE_OPTIONS, taskStatusLabel } from "./project-records";
 
 export type EapCreateRequest =
   | { kind: "phase" }
@@ -104,7 +104,7 @@ export function EapCreateSheet({
           />
           {access.canCreateItems ? (
             request.kind === "phase" ? (
-              <PhaseForm projectId={projectId} projectName={projectName} phases={phases} people={people} names={names} onClose={onClose} onPhase={onPhase} />
+              <PhaseForm projectId={projectId} people={people} names={names} onClose={onClose} onPhase={onPhase} />
             ) : request.kind === "task" ? (
               <TaskForm
                 projectId={projectId}
@@ -146,15 +146,12 @@ export function EapCreateSheet({
 
 function PhaseForm({
   projectId,
-  projectName,
   people,
   names,
   onClose,
   onPhase,
 }: {
   projectId: string;
-  projectName: string;
-  phases: ProjectPhaseView[];
   people: EapPerson[] | null;
   names: Map<string, string> | null;
   onClose: () => void;
@@ -163,6 +160,7 @@ function PhaseForm({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [responsibleId, setResponsibleId] = useState("");
+  const [priority, setPriority] = useState<TaskPriority | "">("");
   const [criteria, setCriteria] = useState("");
   const [saving, setSaving] = useState(false);
   const { errors, validate, clear } = useFieldErrors<"name" | "responsible">();
@@ -180,6 +178,7 @@ function PhaseForm({
         name: name.trim(),
         ...(description.trim() ? { description: description.trim() } : {}),
         responsibleId,
+        ...(priority ? { priority } : {}),
         ...(criteria.trim() ? { completionCriteria: criteria.trim() } : {}),
       });
       if (response.status !== 201) {
@@ -197,12 +196,20 @@ function PhaseForm({
   return (
     <FormBody saving={saving} onClose={onClose} onSubmit={() => void save()}>
       <ItemContext kind="phase" />
-      <PanelSection title="Informações básicas" subtitle="Identificação e organização do item">
+      <PanelSection
+        title="Dados da fase"
+        subtitle="Identificação e andamento calculado pelos itens subordinados"
+        aside={<strong className="text-xs text-primary tabular-nums">0%</strong>}
+      >
+        <div className="mb-4">
+          <div className="h-1.5 overflow-hidden rounded-full bg-track">
+            <div className="h-full w-0 rounded-full bg-primary" />
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">Ainda sem tarefas ou marcos para consolidar o andamento.</p>
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextControl label="Nome do item *" value={name} placeholder="Informe o nome da fase" onChange={(value) => { setName(value); clear("name"); }} error={errors.name} full />
+          <TextControl label="Nome *" value={name} placeholder="Informe o nome da fase" onChange={(value) => { setName(value); clear("name"); }} error={errors.name} full />
           <AreaControl label="Descrição" value={description} placeholder="Descreva o objetivo e o resultado esperado." onChange={setDescription} full />
-          <LockedControl label="Situação" hint="automática" value={phaseStatusLabel("NAO_INICIADA")} />
-          <LockedControl label="Item superior" value={projectName} />
           {people ? (
             <SelectControl
               label="Responsável *"
@@ -215,26 +222,15 @@ function PhaseForm({
           ) : (
             <LockedControl label="Responsável *" value="Não foi possível consultar os participantes." />
           )}
-          <LockedControl label="Planejamento" hint="nos detalhes da fase" value="Início e término definidos após a criação" />
+          <SelectControl
+            label="Prioridade"
+            value={priority}
+            onChange={setPriority}
+            placeholder="Opcional · padrão Normal"
+            options={PRIORITY_OPTIONS.map((option) => ({ ...option }))}
+          />
+          <AreaControl label="Critério de conclusão" value={criteria} placeholder="O que precisa estar pronto para concluir a fase." onChange={setCriteria} rows={2} full />
         </div>
-      </PanelSection>
-      <PanelSection
-        title="Configuração da fase"
-        subtitle="O andamento é calculado pelos itens subordinados"
-        aside={<span className="inline-flex items-center gap-[5px] rounded-full bg-primary/10 px-2 py-[5px] text-xs font-semibold text-primary"><List className="size-3" aria-hidden="true" />Calculado</span>}
-        tone="accent"
-      >
-        <div className="mb-3.5 rounded-[7px] bg-muted/50 px-[11px] py-[11px]">
-          <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-            <span>Andamento consolidado</span>
-            <strong className="text-xs text-primary">0%</strong>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-track">
-            <div className="h-full w-0 rounded-full bg-primary" />
-          </div>
-          <p className="mt-[9px] text-xs leading-normal text-muted-foreground">Calculado a partir das tarefas concluídas e marcos formalmente aceitos.</p>
-        </div>
-        <AreaControl label="Critério de conclusão" value={criteria} placeholder="Descreva o que precisa estar pronto para concluir a fase." onChange={setCriteria} rows={2} full />
       </PanelSection>
       <EvidenceSection />
       <HistorySection />

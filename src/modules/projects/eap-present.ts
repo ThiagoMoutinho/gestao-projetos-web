@@ -123,6 +123,7 @@ export type ProjectPhaseView = {
   responsibleId: string | null;
   responsibleName: string | null;
   completionCriteria: string | null;
+  priority: TaskPriority;
   status: ListEapPhases200DataItemStatus;
   calculatedStatus: ListEapPhases200DataItemStatus;
   statusDiverges: boolean;
@@ -178,6 +179,7 @@ export function presentPhase<T extends DatedSpan & {
   createdBy: string;
   responsibleId: string | null;
   completionCriteria: string | null;
+  priority: TaskPriority;
   consolidatedStartAt: string | null;
   consolidatedEndAt: string | null;
   consolidatedActualStartAt: string | null;
@@ -195,6 +197,7 @@ export function presentPhase<T extends DatedSpan & {
     responsibleId: phase.responsibleId,
     responsibleName: phase.responsibleId ? personName(phase.responsibleId, names) : null,
     completionCriteria: phase.completionCriteria,
+    priority: phase.priority,
     status: phase.status,
     calculatedStatus: phase.calculatedStatus,
     statusDiverges: phase.status !== phase.calculatedStatus,

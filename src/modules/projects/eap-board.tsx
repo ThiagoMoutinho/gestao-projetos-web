@@ -409,7 +409,7 @@ export function PhaseRow({
           done={phase.calculatedStatus === "CONCLUIDA"}
         />
         <Owner entries={[{ id: phase.responsibleId, name: phase.responsibleName, role: "Responsável" }]} />
-        <span className="text-[13px] text-muted-foreground" title="A prioridade é exclusiva das tarefas">—</span>
+        <PriorityNotApplicable />
         <PlannedStart value={inicioText(phase.dates)} />
         <Due value={vigenteText(phase.dates)} overdue={overdue} late={finishedLate(phase) ? "Concluída após o prazo" : null} />
         <RowMenu label={phase.name} onOpen={onOpen} actions={actions} />
@@ -714,8 +714,8 @@ export function MilestoneRow({
           { id: milestone.reviewerId, name: milestone.reviewerName, role: "Gestor validador" },
         ]}
       />
-      <span className="text-[13px] text-muted-foreground" title="A prioridade é exclusiva das tarefas">—</span>
-      <PlannedStart value={null} title="Marco tem data única" />
+      <PriorityNotApplicable />
+      <NotApplicable />
       <Due value={vigenteText(milestone.dates)} overdue={overdue} reason={milestoneDelayReason(milestone)} late={finishedLate(milestone) ? (milestone.type === "HOMOLOGACAO" ? "Homologado após o prazo" : "Aceito após o prazo") : null} />
       <RowMenu label={milestone.title} onOpen={onOpen} actions={actions} />
     </div>
@@ -758,7 +758,10 @@ function matchesFilter(item: ProjectPhaseView | ProjectTaskView | ProjectMilesto
   if (filter.statuses.length > 0 && !filter.statuses.includes(status)) {
     return false;
   }
-  if (filter.priorities.length > 0 && !(kind === "task" && "priority" in item && filter.priorities.includes(item.priority))) {
+  if (
+    filter.priorities.length > 0 &&
+    !(kind !== "milestone" && "priority" in item && filter.priorities.includes(item.priority))
+  ) {
     return false;
   }
   if (filter.impediment && !(kind === "task" && ("hasImpediment" in item) && (item.hasImpediment || item.status === "IMPEDIDA"))) {
@@ -845,7 +848,7 @@ function Owner({ entries }: { entries: ReadonlyArray<OwnerEntry> }) {
     .filter((entry): entry is OwnerEntry & { name: string } => Boolean(entry.name) && entry.name !== "Não informado")
     .map((entry) => ({ id: entry.id ?? entry.name, name: entry.name, detail: entry.role }));
   if (people.length === 0) {
-    return <span className="text-[13px] text-muted-foreground md:text-center">—</span>;
+    return <span className="min-h-[1.25rem] text-[13px] md:text-center" aria-hidden="true" />;
   }
   // Centralizada na coluna (como a Equipe da lista de projetos), para não ficar colada no andamento.
   return (
@@ -855,22 +858,38 @@ function Owner({ entries }: { entries: ReadonlyArray<OwnerEntry> }) {
   );
 }
 
+/** Prioridade não cabe em fase/marco: traço suave, sem tooltip repetido em cada linha. */
+function PriorityNotApplicable() {
+  return <span className="text-[13px] text-muted-foreground/45" aria-hidden="true">—</span>;
+}
+
+/** Campo da tabela que não existe para o tipo de item (ex.: início planejado em marco). */
+function NotApplicable() {
+  return <span className="text-[13px] text-muted-foreground">Não se aplica</span>;
+}
+
 /** Atraso em aberto em vermelho; atraso histórico só como nota neutra, sem classificar o item como atrasado. */
-function PlannedStart({ value, title }: { value: string | null; title?: string }) {
+function PlannedStart({ value }: { value: string | null }) {
+  if (!value) {
+    return <span className="min-h-[1.25rem] text-[13px]" aria-hidden="true" />;
+  }
   return (
-    <span className="flex items-start gap-1.5 text-[13px] whitespace-nowrap text-muted-foreground" title={title}>
+    <span className="flex items-start gap-1.5 text-[13px] whitespace-nowrap text-muted-foreground">
       <Calendar className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      {value ?? "—"}
+      {value}
     </span>
   );
 }
 
 function Due({ value, overdue, late = null, reason = null }: { value: string | null; overdue: boolean; late?: string | null; reason?: string | null }) {
+  if (!value && !overdue && !late) {
+    return <span className="min-h-[1.25rem] text-[13px]" aria-hidden="true" />;
+  }
   return (
     <span className={cn("flex items-start gap-1.5 text-[13px] whitespace-nowrap", overdue ? cn("font-semibold", overdueTone.text) : "text-muted-foreground")}>
       <Calendar className={cn("mt-0.5 size-4 shrink-0", overdue ? overdueTone.text : "text-muted-foreground")} aria-hidden="true" />
       <span className="flex flex-col">
-        {value ?? "—"}
+        {value ?? null}
         {overdue ? <span className="sr-only">Atrasado</span> : null}
         {overdue && reason ? <span className="text-xs leading-tight font-normal">{reason}</span> : null}
         {!overdue && late ? <span className="text-xs leading-tight text-muted-foreground">{late}</span> : null}

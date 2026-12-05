@@ -8,6 +8,7 @@
 import type { GetEapPhase200CalculatedStatus } from './getEapPhase200CalculatedStatus.ts';
 import type { GetEapPhase200ProgressState } from './getEapPhase200ProgressState.ts';
 import type { GetEapPhase200Status } from './getEapPhase200Status.ts';
+import type { CreateEapTaskBodyPriority } from './createEapTaskBodyPriority.ts';
 
 export type GetEapPhase200 = {
   id: string;
@@ -25,6 +26,7 @@ export type GetEapPhase200 = {
   responsibleId: string | null;
   /** @nullable */
   completionCriteria: string | null;
+  priority: CreateEapTaskBodyPriority;
   /** @nullable */
   baselineStartAt: string | null;
   /** @nullable */

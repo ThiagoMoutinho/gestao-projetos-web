@@ -8,6 +8,7 @@
 import type { ReorderEapPhases200DataItemCalculatedStatus } from './reorderEapPhases200DataItemCalculatedStatus.ts';
 import type { ReorderEapPhases200DataItemProgressState } from './reorderEapPhases200DataItemProgressState.ts';
 import type { ReorderEapPhases200DataItemStatus } from './reorderEapPhases200DataItemStatus.ts';
+import type { CreateEapTaskBodyPriority } from './createEapTaskBodyPriority.ts';
 
 export type ReorderEapPhases200DataItem = {
   id: string;
@@ -25,6 +26,7 @@ export type ReorderEapPhases200DataItem = {
   responsibleId: string | null;
   /** @nullable */
   completionCriteria: string | null;
+  priority: CreateEapTaskBodyPriority;
   /** @nullable */
   baselineStartAt: string | null;
   /** @nullable */

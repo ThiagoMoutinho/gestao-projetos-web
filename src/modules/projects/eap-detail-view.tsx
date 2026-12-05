@@ -226,7 +226,6 @@ export function EapDetail({
             people={people}
             names={names}
             code={code}
-            projectName={projectName}
             onController={onController}
             dirtyRef={dirtyRef}
             onPhase={onPhase}

@@ -8,6 +8,7 @@
 import type { ListEapPhases200DataItemCalculatedStatus } from './listEapPhases200DataItemCalculatedStatus.ts';
 import type { ListEapPhases200DataItemProgressState } from './listEapPhases200DataItemProgressState.ts';
 import type { ListEapPhases200DataItemStatus } from './listEapPhases200DataItemStatus.ts';
+import type { CreateEapTaskBodyPriority } from './createEapTaskBodyPriority.ts';
 
 export type ListEapPhases200DataItem = {
   id: string;
@@ -25,6 +26,7 @@ export type ListEapPhases200DataItem = {
   responsibleId: string | null;
   /** @nullable */
   completionCriteria: string | null;
+  priority: CreateEapTaskBodyPriority;
   /** @nullable */
   baselineStartAt: string | null;
   /** @nullable */
