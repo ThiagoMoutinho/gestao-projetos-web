@@ -25,8 +25,12 @@ export function AppHeader({ user }: { user: AppUser }) {
   const expanded = isMobile ? openMobile : open;
 
   // relative (não sticky): o shell autenticado não rola o documento — o cabeçalho já é a faixa fixa do topo.
+  // data-slot="app-header": alvos de vidro (azulvidro/grafite) em globals.css — não dependem mais de position:sticky.
   return (
-    <header className="relative z-30 flex h-(--header-height) shrink-0 items-center gap-3 border-b border-bar-border bg-bar pr-4 text-bar-foreground md:gap-4 md:pr-6">
+    <header
+      data-slot="app-header"
+      className="relative z-30 flex h-(--header-height) shrink-0 items-center gap-3 border-b border-bar-border bg-bar pr-4 text-bar-foreground md:gap-4 md:pr-6"
+    >
       {/* Mesma largura do menu recolhido: o botão fica centrado sobre a coluna de ícones. */}
       <div className="flex w-16 shrink-0 justify-center md:w-(--sidebar-width-icon)">
       <Button

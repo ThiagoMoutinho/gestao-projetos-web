@@ -969,7 +969,7 @@ textarea::placeholder {
 [data-slot="sidebar-container"] :focus-visible {
   outline-color: var(--sidebar-ring);
 }
-header.sticky :focus-visible {
+[data-slot="app-header"] :focus-visible {
   outline-color: var(--bar-foreground);
 }
 
@@ -1078,14 +1078,14 @@ header.sticky :focus-visible {
     radial-gradient(46rem 30rem at 100% 8%, rgb(90 100 120 / 16%), transparent 70%);
   background-attachment: fixed;
 }
-[data-palette="azulvidro"] header.sticky,
+[data-palette="azulvidro"] [data-slot="app-header"],
 [data-palette="azulvidro"] [data-slot="sidebar-inner"],
 [data-palette="azulvidro"] [data-slot="dropdown-menu-content"],
 [data-palette="azulvidro"] [data-slot="popover-content"] {
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
   backdrop-filter: blur(16px) saturate(1.5);
 }
-[data-palette="grafite"] header.sticky,
+[data-palette="grafite"] [data-slot="app-header"],
 [data-palette="grafite"] [data-slot="sidebar-inner"],
 [data-palette="grafite"] [data-slot="dropdown-menu-content"],
 [data-palette="grafite"] [data-slot="popover-content"] {
@@ -1113,7 +1113,7 @@ header.sticky :focus-visible {
   background-color: #1b1f27 !important;
 }
 /* Claro: a barra é vidro a 70%, mas o fundo atrás dela é escurecido para o azul da marca continuar vivo (sem lavar sobre a página clara). */
-.light[data-palette="azulvidro"] header.sticky {
+.light[data-palette="azulvidro"] [data-slot="app-header"] {
   -webkit-backdrop-filter: blur(16px) saturate(1.5) brightness(0.4);
   backdrop-filter: blur(16px) saturate(1.5) brightness(0.4);
 }
