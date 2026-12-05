@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronRight, FileSpreadsheet, Flag, Folder, Plus, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronRight, FileSpreadsheet, Flag, Folder, Plus, type LucideIcon } from "lucide-react";
 
 import { PageLoadError } from "@/components/page-load-error";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ export function ProjectEap({
   initialMilestoneId,
   access,
   people,
+  onBack,
 }: {
   projectId: string;
   projectName: string;
@@ -46,6 +47,8 @@ export function ProjectEap({
   initialMilestoneId?: string;
   access: EapAccess;
   people: EapPerson[] | null;
+  /** Volta à Visão Geral — mesmo padrão do botão do Cronograma. */
+  onBack?: () => void;
 }) {
   const [items, setItems] = useState(phases);
   const [selection, setSelection] = useState<EapSelection | null>(() => {
@@ -488,7 +491,16 @@ export function ProjectEap({
         filter={filter}
         onFilterChange={setFilter}
         empty={visible.length === 0}
-        headingAction={<CreateMenu phases={items} enabled={access.canCreateItems} onCreate={setCreate} onImport={() => setImporting(true)} importBlocked={items.length > 0} />}
+        headingAction={
+          <div className="flex flex-wrap items-center gap-2">
+            {onBack ? (
+              <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={onBack}>
+                <ArrowLeft aria-hidden="true" /> Visão Geral
+              </Button>
+            ) : null}
+            <CreateMenu phases={items} enabled={access.canCreateItems} onCreate={setCreate} onImport={() => setImporting(true)} importBlocked={items.length > 0} />
+          </div>
+        }
       >
         {visible.map(({ phase, tasks, milestones }) => {
             const phaseIndex = items.findIndex((item) => item.id === phase.id);

@@ -16,6 +16,7 @@ import {
   ListFilter,
   ListPlus,
   MoreHorizontal,
+  Network,
   PanelRightOpen,
   PencilLine,
   Plus,
@@ -25,6 +26,7 @@ import {
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -43,6 +45,8 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+
+import { OVERVIEW_CARD } from "./overview-panel";
 
 import type { ProjectMilestoneView, ProjectPhaseView, ProjectTaskView } from "./eap-present";
 import { PRIORITY_OPTIONS, PriorityIndicator } from "./eap-priority";
@@ -146,26 +150,38 @@ export function EapWorkbench({
   const untouched = phases.length === 0 && query.trim() === "" && filterCount === 0;
 
   return (
-    <div className="@container flex flex-col gap-[18px]">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <span className="mb-[9px] block text-[11px] leading-none font-bold tracking-[0.12em] text-primary uppercase">Estrutura do projeto</span>
-          <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.025em] text-foreground">Estrutura Analítica do Projeto</h1>
-          <p className="mt-1.5 text-[11.5px] text-muted-foreground">Organize e acompanhe todas as entregas, tarefas e marcos do projeto.</p>
+    <div className="@container flex flex-col gap-6">
+      {/* Mesmo cabeçalho da Visão Geral / Projetos: ícone institucional, título e subtítulo; ações à direita. */}
+      <header className="flex flex-wrap items-center justify-between gap-3 py-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <div
+            className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
+            aria-hidden="true"
+          >
+            <Network className="size-6" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.025em] text-foreground">
+              Estrutura Analítica do Projeto
+            </h1>
+            <p className="mt-1 text-[11.5px] leading-snug text-muted-foreground">
+              Organize e acompanhe todas as entregas, tarefas e marcos do projeto.
+            </p>
+          </div>
         </div>
         {headingAction}
-      </div>
+      </header>
 
       <div className="grid grid-cols-1 gap-3 @min-[640px]:grid-cols-2 @min-[980px]:grid-cols-[0.92fr_1.05fr_1.25fr_1.1fr]">
         <Stat
-          icon={<Folder className="size-4" aria-hidden="true" />}
+          icon={<Folder className="size-5" aria-hidden="true" />}
           tone="blue"
           label="Fases do projeto"
           value={String(phases.length).padStart(2, "0")}
           note={`${concluded} concluída${concluded === 1 ? "" : "s"} · ${active} em andamento`}
         />
         <Stat
-          icon={<List className="size-4" aria-hidden="true" />}
+          icon={<List className="size-5" aria-hidden="true" />}
           tone="violet"
           label="Tarefas e marcos"
           value={itemCount === null ? "—" : String(itemCount).padStart(2, "0")}
@@ -175,9 +191,9 @@ export function EapWorkbench({
               : `${tasks.value} ${tasks.value === 1 ? "tarefa" : "tarefas"} · ${milestones.value} ${milestones.value === 1 ? "marco" : "marcos"}`
           }
         />
-        <article className="flex min-h-[104px] items-center gap-3.5 rounded-xl border border-border bg-card px-4 py-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+        <Card className={cn(OVERVIEW_CARD, "min-h-[104px] flex-row items-center gap-3.5 px-4 py-4")}>
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-primary/25 ring-inset">
-            <ListChecks className="size-4" aria-hidden="true" />
+            <ListChecks className="size-5" aria-hidden="true" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-xs text-muted-foreground">Progresso calculado</span>
@@ -199,9 +215,9 @@ export function EapWorkbench({
                 : `Fases com andamento calculado: ${formatBasis(progress.coverageBasis)}%`}
             </small>
           </span>
-        </article>
+        </Card>
         <Stat
-          icon={<Clock className="size-4" aria-hidden="true" />}
+          icon={<Clock className="size-5" aria-hidden="true" />}
           tone="amber"
           label="Prazos e pendências"
           value={signals.known ? `${String(signals.critical).padStart(2, "0")} críticas` : "—"}
@@ -757,13 +773,13 @@ function Stat({
   note: string;
 }) {
   return (
-    <article className="flex min-h-[104px] items-center gap-3.5 rounded-xl border border-border bg-card px-4 py-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+    <Card className={cn(OVERVIEW_CARD, "min-h-[104px] flex-row items-center gap-3.5 px-4 py-4")}>
       <span
         className={cn(
           "flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset",
           tone === "blue" && "bg-primary/12 text-primary ring-primary/25",
           tone === "violet" && "bg-status-validation-soft text-status-validation-ink ring-status-validation/30",
-          tone === "amber" && "bg-status-attention-soft text-status-adjust-ink ring-status-attention/30",
+          tone === "amber" && "bg-warning/20 text-warning-foreground ring-warning/35",
         )}
       >
         {icon}
@@ -773,7 +789,7 @@ function Stat({
         <strong className="truncate text-[15px] leading-tight font-bold text-foreground">{value}</strong>
         <small className="truncate text-xs text-muted-foreground">{note}</small>
       </span>
-    </article>
+    </Card>
   );
 }
 

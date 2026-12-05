@@ -1,12 +1,10 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { APP_PAGE_WIDTH } from "@/components/layout/app-page";
 import { PageLoadError } from "@/components/page-load-error";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import type { ProjectDetail as ProjectDetailData } from "./load-project-detail";
@@ -64,55 +62,31 @@ export function ProjectDetail({
     router.push(`/projetos/${project.id}?aba=eap`);
   }
 
-  function leaveEap() {
-    const referrer = document.referrer;
-    try {
-      const url = new URL(referrer);
-      const appropriate =
-        url.origin === window.location.origin &&
-        url.pathname !== window.location.pathname &&
-        !url.pathname.startsWith("/login");
-      if (appropriate) {
-        router.back();
-        return;
-      }
-    } catch {
-      // Sem página anterior registrada.
-    }
-    router.push("/projetos");
+  function openOverview() {
+    router.push(`/projetos/${project.id}`);
   }
 
   if (openSchedule) {
     return (
       <div className={cn(enter, APP_PAGE_WIDTH, "flex flex-col gap-5")}>
-        <ProjectCronograma key={project.id} project={project} access={access} onBack={() => router.push(`/projetos/${project.id}`)} onOpenEap={openEapView} onSaved={() => router.refresh()} />
+        <ProjectCronograma key={project.id} project={project} access={access} onBack={openOverview} onOpenEap={openEapView} onSaved={() => router.refresh()} />
       </div>
     );
   }
 
   if (openEap) {
     return (
-      <div className={cn(APP_PAGE_WIDTH, "flex flex-col gap-4")}>
-        <Button
-          type="button"
-          variant="ghost"
-          className="w-fit gap-1.5 px-2 text-muted-foreground hover:text-foreground"
-          onClick={leaveEap}
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Voltar
-        </Button>
-        <div className={enter}>
-          <ProjectEap
-            key={project.id}
-            projectId={project.id}
-            projectName={project.name}
-            phases={project.phases}
-            initialMilestoneId={openMilestoneId}
-            access={access}
-            people={people}
-          />
-        </div>
+      <div className={cn(enter, APP_PAGE_WIDTH, "flex flex-col gap-5")}>
+        <ProjectEap
+          key={project.id}
+          projectId={project.id}
+          projectName={project.name}
+          phases={project.phases}
+          initialMilestoneId={openMilestoneId}
+          access={access}
+          people={people}
+          onBack={openOverview}
+        />
       </div>
     );
   }
