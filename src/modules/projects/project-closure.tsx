@@ -2,7 +2,7 @@
 
 import { CircleCheck, Flag } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   AlertDialog,
@@ -16,36 +16,31 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/fetcher";
-import { getScheduleMonitoring } from "@/lib/api/generated/cronograma/cronograma";
 import { closeProject } from "@/lib/api/generated/projetos/projetos";
 import { notifySuccess, reportFailure } from "@/lib/feedback";
 
 /**
  * Encerramento formal na Visão Geral: mostra "Apto para encerramento" quando a API indica e, para quem
  * pode encerrar, o botão com confirmação. A API confere de novo a permissão e a elegibilidade.
+ *
+ * `readyForClosure` vem do mesmo `getScheduleMonitoring` já carregado na Visão Geral — evita uma segunda
+ * ida à API só para ler esse flag.
  */
-export function ProjectClosure({ projectId, closed, canClose }: { projectId: string; closed: boolean; canClose: boolean }) {
+export function ProjectClosure({
+  projectId,
+  closed,
+  canClose,
+  readyForClosure = false,
+}: {
+  projectId: string;
+  closed: boolean;
+  canClose: boolean;
+  /** Situação já calculada em `getScheduleMonitoring` (pai). */
+  readyForClosure?: boolean;
+}) {
   const router = useRouter();
-  const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (closed) {
-      return;
-    }
-    let active = true;
-    getScheduleMonitoring(projectId)
-      .then((response) => {
-        if (active && response.status === 200) {
-          setReady(response.data.situation.readyForClosure);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [projectId, closed]);
 
   async function confirm() {
     if (busy) {
@@ -59,7 +54,6 @@ export function ProjectClosure({ projectId, closed, canClose }: { projectId: str
       }
       notifySuccess("Projeto encerrado formalmente.");
       setOpen(false);
-      setReady(false);
       router.refresh();
     } catch (caught) {
       reportFailure(caught, "Não foi possível encerrar o projeto.");
@@ -68,7 +62,7 @@ export function ProjectClosure({ projectId, closed, canClose }: { projectId: str
     }
   }
 
-  if (closed || !ready) {
+  if (closed || !readyForClosure) {
     return null;
   }
 

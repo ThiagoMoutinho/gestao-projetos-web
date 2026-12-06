@@ -1,0 +1,190 @@
+{
+  "mobile": {
+    "runs": [
+      {
+        "file": "after-geral-mobile-r1.json",
+        "perf": 99,
+        "lcp": 1587,
+        "fcp": 831,
+        "tbt": 133,
+        "cls": 0,
+        "si": 1774,
+        "jsKB": 371,
+        "mainthreadMs": 2111,
+        "bootupMs": 535,
+        "longTasks": 5,
+        "unusedJsKb": 23,
+        "apiReqs": 3
+      },
+      {
+        "file": "after-geral-mobile-r2.json",
+        "perf": 63,
+        "lcp": 4543,
+        "fcp": 846,
+        "tbt": 939,
+        "cls": 0,
+        "si": 1876,
+        "jsKB": 371,
+        "mainthreadMs": 5028,
+        "bootupMs": 1719,
+        "longTasks": 13,
+        "unusedJsKb": 23,
+        "apiReqs": 3
+      },
+      {
+        "file": "after-geral-mobile-r3.json",
+        "perf": 65,
+        "lcp": 4262,
+        "fcp": 931,
+        "tbt": 928,
+        "cls": 0,
+        "si": 2124,
+        "jsKB": 371,
+        "mainthreadMs": 4978,
+        "bootupMs": 1635,
+        "longTasks": 14,
+        "unusedJsKb": 23,
+        "apiReqs": 3
+      }
+    ],
+    "median": {
+      "perf": 65,
+      "tbt": 928,
+      "lcp": 4262,
+      "mainthreadMs": 4978,
+      "bootupMs": 1635,
+      "jsKB": 371,
+      "longTasks": 13
+    }
+  },
+  "desktop": {
+    "runs": [
+      {
+        "file": "after-geral-desktop-r1.json",
+        "perf": 77,
+        "lcp": 950,
+        "fcp": 224,
+        "tbt": 477,
+        "cls": 0,
+        "si": 1242,
+        "jsKB": 371,
+        "mainthreadMs": 1408,
+        "bootupMs": 776,
+        "longTasks": 9,
+        "unusedJsKb": 21,
+        "apiReqs": 3
+      },
+      {
+        "file": "after-geral-desktop-r2.json",
+        "perf": 71,
+        "lcp": 909,
+        "fcp": 300,
+        "tbt": 706,
+        "cls": 0,
+        "si": 1648,
+        "jsKB": 371,
+        "mainthreadMs": 2200,
+        "bootupMs": 1387,
+        "longTasks": 13,
+        "unusedJsKb": 23,
+        "apiReqs": 3
+      },
+      {
+        "file": "after-geral-desktop-r3.json",
+        "perf": 67,
+        "lcp": 1348,
+        "fcp": 506,
+        "tbt": 787,
+        "cls": 0,
+        "si": 1823,
+        "jsKB": 371,
+        "mainthreadMs": 2329,
+        "bootupMs": 1142,
+        "longTasks": 12,
+        "unusedJsKb": 23,
+        "apiReqs": 3
+      }
+    ],
+    "median": {
+      "perf": 71,
+      "tbt": 706,
+      "lcp": 950,
+      "mainthreadMs": 2200,
+      "bootupMs": 1142,
+      "jsKB": 371,
+      "longTasks": 12
+    }
+  },
+  "beforeDiagMobile": {
+    "runs": [
+      {
+        "file": "geral-mobile-r1.report.json",
+        "perf": 68,
+        "lcp": 5570,
+        "fcp": 804,
+        "tbt": 433,
+        "cls": 0.043,
+        "si": 2165,
+        "jsKB": 511,
+        "mainthreadMs": 3544,
+        "bootupMs": 1558,
+        "longTasks": 10,
+        "unusedJsKb": 76,
+        "apiReqs": 27
+      },
+      {
+        "file": "geral-mobile-r2.report.json",
+        "perf": 60,
+        "lcp": 5323,
+        "fcp": 837,
+        "tbt": 831,
+        "cls": 0.045,
+        "si": 2406,
+        "jsKB": 511,
+        "mainthreadMs": 4303,
+        "bootupMs": 2131,
+        "longTasks": 12,
+        "unusedJsKb": 76,
+        "apiReqs": 27
+      },
+      {
+        "file": "geral-mobile-r3.report.json",
+        "perf": 50,
+        "lcp": 4918,
+        "fcp": 873,
+        "tbt": 4768,
+        "cls": 0.045,
+        "si": 3741,
+        "jsKB": 511,
+        "mainthreadMs": 11754,
+        "bootupMs": 3852,
+        "longTasks": 20,
+        "unusedJsKb": 76,
+        "apiReqs": 27
+      }
+    ],
+    "median": {
+      "perf": 60,
+      "tbt": 831,
+      "lcp": 5323,
+      "mainthreadMs": 4303,
+      "bootupMs": 2131,
+      "jsKB": 511,
+      "longTasks": 12
+    }
+  },
+  "baseline1473": {
+    "mobile": {
+      "perf": 66,
+      "tbt": 498,
+      "lcp": 5638,
+      "jsKB": 511
+    },
+    "desktop": {
+      "perf": 75,
+      "tbt": 110,
+      "lcp": 1220,
+      "jsKB": 511
+    }
+  }
+}

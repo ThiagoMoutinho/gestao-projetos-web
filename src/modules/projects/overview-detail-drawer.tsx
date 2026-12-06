@@ -318,9 +318,10 @@ export function OverviewDetailDrawer({
             aria-label={`Detalhes: ${title}`}
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/50 px-6 py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
           >
-            {children}
+            {/* Contrato do painel: conteúdo (listas, DrawerNav, layout reads) só enquanto aberto. */}
+            {open ? children : null}
           </div>
-          {footer ? <footer className="shrink-0 border-t border-border/80 bg-card px-6 py-3 dark:border-border">{footer}</footer> : null}
+          {open && footer ? <footer className="shrink-0 border-t border-border/80 bg-card px-6 py-3 dark:border-border">{footer}</footer> : null}
         </div>
       </SheetContent>
     </Sheet>

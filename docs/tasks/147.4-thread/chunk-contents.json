@@ -1,0 +1,86 @@
+[
+  {
+    "id": "1o-xpq1ulxvdl",
+    "sizeKb": 223,
+    "appSourcesSample": [],
+    "topMods": [],
+    "present": [
+      "react-dom",
+      "jsx",
+      "getBoundingClientRect",
+      "useLayoutEffect"
+    ],
+    "pathCount": 0
+  },
+  {
+    "id": "1s6nt0p5f69_i",
+    "sizeKb": 215,
+    "appSourcesSample": [],
+    "topMods": [],
+    "present": [
+      "jsx",
+      "base-ui",
+      "motion",
+      "getBoundingClientRect",
+      "useLayoutEffect"
+    ],
+    "pathCount": 0
+  },
+  {
+    "id": "2larvhx9l-ip9",
+    "sizeKb": 170,
+    "appSourcesSample": [],
+    "topMods": [],
+    "present": [
+      "jsx",
+      "motion",
+      "getBoundingClientRect",
+      "useLayoutEffect"
+    ],
+    "pathCount": 0
+  },
+  {
+    "id": "1wa0cj_flbia0",
+    "sizeKb": 29,
+    "appSourcesSample": [],
+    "topMods": [],
+    "present": [
+      "jsx",
+      "motion"
+    ],
+    "pathCount": 0
+  },
+  {
+    "id": "0cxhz7ucndn3_",
+    "sizeKb": 88,
+    "appSourcesSample": [],
+    "topMods": [],
+    "present": [
+      "jsx",
+      "date-fns",
+      "motion",
+      "getBoundingClientRect",
+      "useLayoutEffect"
+    ],
+    "pathCount": 0
+  },
+  {
+    "id": "433878wgt4rkw",
+    "sizeKb": 156,
+    "appSourcesSample": [],
+    "topMods": [],
+    "present": [],
+    "pathCount": 0
+  },
+  {
+    "id": "03pvtibl5jp9e",
+    "sizeKb": 64,
+    "appSourcesSample": [],
+    "topMods": [],
+    "present": [
+      "jsx",
+      "getBoundingClientRect"
+    ],
+    "pathCount": 0
+  }
+]

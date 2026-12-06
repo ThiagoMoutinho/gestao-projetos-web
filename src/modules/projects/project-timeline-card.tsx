@@ -14,6 +14,7 @@ import type { ProjectDetail } from "./eap-present";
 import { DrawerCard, DrawerCount, DrawerNav } from "./overview-detail-drawer";
 import { SectionCard, SectionEmpty } from "./overview-panel";
 import { nextVisibleCount, TIMELINE_PAGE as TIMELINE_FIRST_PAGE, visibleCount } from "./progressive-list";
+import { useNearViewport } from "./use-near-viewport";
 import {
   auditEvents,
   deliveryEvents,
@@ -95,15 +96,21 @@ async function loadTimeline(project: ProjectDetail): Promise<Exclude<State, { st
  */
 export function ProjectTimelineCard({ project, refreshKey }: { project: ProjectDetail; refreshKey: number }) {
   const [state, setState] = useState<State>({ status: "loading" });
+  const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null);
+  // Uma consulta por marco e por tarefa com impedimento: só dispara quando o cartão chega perto da tela.
+  const near = useNearViewport(anchor);
 
   useEffect(() => {
+    if (!near) {
+      return;
+    }
     let active = true;
     loadTimeline(project).then((next) => active && setState(next));
     return () => {
       active = false;
     };
     // O projeto muda de versão (updatedAt) depois de cada decisão; refreshKey cobre as recargas da Visão Geral.
-  }, [project.id, project.updatedAt, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [near, project.id, project.updatedAt, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const events = state.status === "ready" ? state.events : [];
   const remaining = Math.max(0, events.length - CARD_PREVIEW);
@@ -126,6 +133,8 @@ export function ProjectTimelineCard({ project, refreshKey }: { project: ProjectD
       }
       action={state.status === "ready" ? <Badge variant="secondary">{events.length} {events.length === 1 ? "evento" : "eventos"}</Badge> : undefined}
     >
+      {/* Marcador sem recorte (o `sr-only` zera a área e o IntersectionObserver nunca o considera visível). */}
+      <span ref={setAnchor} aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px" />
       {state.status === "loading" ? (
         <div className="flex flex-col gap-3" role="status" aria-label="Carregando a linha do tempo">
           <Skeleton className="h-10 rounded-md motion-reduce:animate-none" />

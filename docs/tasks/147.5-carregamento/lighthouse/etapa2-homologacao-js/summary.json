@@ -1,0 +1,100 @@
+{
+  "label": "etapa2-homologacao-js",
+  "url": "http://localhost:3001/projetos/demo-proj-05",
+  "mobile": {
+    "median": {
+      "perf": 57,
+      "lcp": 4908,
+      "fcp": 920,
+      "tbt": 1273,
+      "cls": 0.064,
+      "mainthreadMs": 5359,
+      "bootupMs": 2834,
+      "longTasks": 12,
+      "jsKB": 507,
+      "scripts": 26,
+      "unusedJsKB": 77,
+      "apiCount": 14
+    },
+    "runs": [
+      {
+        "perf": 57,
+        "lcp": 4908,
+        "fcp": 920,
+        "tbt": 1273,
+        "cls": 0.064,
+        "mainthreadMs": 5359,
+        "bootupMs": 2834,
+        "longTasks": 12,
+        "jsKB": 507,
+        "scripts": 26,
+        "unusedJsKB": 77,
+        "apiCount": 14
+      }
+    ],
+    "api": [
+      "/notifications/inbox?read=false&limit=1",
+      "/admin/capabilities",
+      "/projects",
+      "/admin/configuration/OPERATIONAL_PAUSE_REASON/options",
+      "/admin/configuration/OPERATIONAL_PARALYSIS_REASON/options",
+      "/admin/configuration/RESOLUTION_OWNER_KIND/options",
+      "/projects/demo-proj-05/operational-episodes",
+      "/projects/demo-proj-05/member-candidates",
+      "/projects/demo-proj-05/executive-summary",
+      "/me/overview-layout",
+      "/projects/demo-proj-05/overview",
+      "/projects/demo-proj-05/schedule-monitoring",
+      "/projects/demo-proj-05/schedule-history?limit=1&includeInitial=false",
+      "/admin/configuration/EAP_EVIDENCE_KIND/options"
+    ]
+  },
+  "desktop": {
+    "median": {
+      "perf": 66,
+      "lcp": 1379,
+      "fcp": 336,
+      "tbt": 219,
+      "cls": 0.6,
+      "mainthreadMs": 2122,
+      "bootupMs": 1012,
+      "longTasks": 8,
+      "jsKB": 507,
+      "scripts": 26,
+      "unusedJsKB": 78,
+      "apiCount": 14
+    },
+    "runs": [
+      {
+        "perf": 66,
+        "lcp": 1379,
+        "fcp": 336,
+        "tbt": 219,
+        "cls": 0.6,
+        "mainthreadMs": 2122,
+        "bootupMs": 1012,
+        "longTasks": 8,
+        "jsKB": 507,
+        "scripts": 26,
+        "unusedJsKB": 78,
+        "apiCount": 14
+      }
+    ],
+    "api": [
+      "/notifications/inbox?read=false&limit=1",
+      "/admin/capabilities",
+      "/projects",
+      "/admin/configuration/OPERATIONAL_PAUSE_REASON/options",
+      "/admin/configuration/OPERATIONAL_PARALYSIS_REASON/options",
+      "/admin/configuration/RESOLUTION_OWNER_KIND/options",
+      "/projects/demo-proj-05/operational-episodes",
+      "/projects/demo-proj-05/member-candidates",
+      "/projects/demo-proj-05/executive-summary",
+      "/me/overview-layout",
+      "/projects/demo-proj-05/overview",
+      "/projects/demo-proj-05/schedule-monitoring",
+      "/admin/configuration/EAP_EVIDENCE_KIND/options",
+      "/projects/demo-proj-05/schedule-history?limit=1&includeInitial=false"
+    ]
+  }
+}

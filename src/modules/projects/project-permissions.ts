@@ -86,6 +86,14 @@ export function projectUiCapabilities(ctx: ProjectPermissionContext) {
   };
 }
 
+/**
+ * Espelho de `canManageProjectMembers` da API (mesma regra de `canManageStructure`). Diferente de
+ * `canManageTeam`, não bloqueia quem acumula vínculo FORNECEDOR com papel de gestão.
+ */
+export function canManageProjectMembers(access: EapAccess): boolean {
+  return access.canManageStructure;
+}
+
 export function canHomologateMilestoneUi(
   access: EapAccess,
   milestone: { reviewerId: string | null; deliveredById: string | null },

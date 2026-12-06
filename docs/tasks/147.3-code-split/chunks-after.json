@@ -1,0 +1,63 @@
+{
+  "label": "after",
+  "totalKB": 605,
+  "count": 14,
+  "items": [
+    {
+      "file": "static/chunks/0ocoxlh0zcmas.js",
+      "kb": 111
+    },
+    {
+      "file": "static/chunks/2rxdgclu54g73.js",
+      "kb": 78
+    },
+    {
+      "file": "static/chunks/03pvtibl5jp9e.js",
+      "kb": 64
+    },
+    {
+      "file": "static/chunks/3pre70cmu6_ud.js",
+      "kb": 48
+    },
+    {
+      "file": "static/chunks/0uv4s5742aned.js",
+      "kb": 42
+    },
+    {
+      "file": "static/chunks/0jedbty3a1g5o.js",
+      "kb": 40
+    },
+    {
+      "file": "static/chunks/2k-l_bfa6f4jh.js",
+      "kb": 40
+    },
+    {
+      "file": "static/chunks/2lvzz9hno183-.js",
+      "kb": 36
+    },
+    {
+      "file": "static/chunks/0ylvsx1dev8uc.js",
+      "kb": 32
+    },
+    {
+      "file": "static/chunks/0n8-4ksq4_cet.js",
+      "kb": 30
+    },
+    {
+      "file": "static/chunks/1ilqbdspu-ze0.js",
+      "kb": 29
+    },
+    {
+      "file": "static/chunks/3c6-6u5bxgo3w.js",
+      "kb": 20
+    },
+    {
+      "file": "static/chunks/2urk5rt-4wk6q.js",
+      "kb": 20
+    },
+    {
+      "file": "static/chunks/1guoz4ekof3ck.js",
+      "kb": 14
+    }
+  ]
+}

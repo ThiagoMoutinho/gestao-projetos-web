@@ -59,29 +59,55 @@ import {
 type Candidate = ListProjectMemberCandidates200DataItem;
 
 /**
- * Cartão Equipe da Visão Geral. O lápis só aparece para quem a API autoriza a gerenciar participantes:
- * a consulta de candidatos responde 403 para os demais (a regra fica no backend, não é repetida aqui).
+ * Cartão Equipe da Visão Geral. O lápis segue `canManageProjectMembers` (espelho da API); os candidatos
+ * só são consultados ao abrir a edição (a busca começa no hover/foco do lápis) e sempre de novo a cada abertura.
  */
-export function TeamCard({ projectId, members, canManageFunctions = false }: { projectId: string; members: ProjectMemberView[] | null; canManageFunctions?: boolean }) {
+export function TeamCard({
+  projectId,
+  members,
+  canManageMembers,
+  canManageFunctions = false,
+}: {
+  projectId: string;
+  members: ProjectMemberView[] | null;
+  canManageMembers: boolean;
+  canManageFunctions?: boolean;
+}) {
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
-  const [open, setOpen] = useState(false);
+  const [loadingCandidates, setLoadingCandidates] = useState(false);
+  const pending = useRef<Promise<Candidate[]> | null>(null);
 
-  useEffect(() => {
-    let alive = true;
-    listProjectMemberCandidates(projectId)
-      .then((response) => {
-        if (alive && response.status === 200) setCandidates(response.data.data);
-      })
-      .catch(() => {
-        // 403 (sem permissão) ou falha de rede: o cartão continua só para leitura.
-        if (alive) setCandidates(null);
-      });
-    return () => {
-      alive = false;
-    };
+  const fetchCandidates = useCallback(() => {
+    pending.current ??= listProjectMemberCandidates(projectId).then((response) => {
+      if (response.status !== 200) throw new Error("Falha ao consultar candidatos.");
+      return response.data.data;
+    });
+    return pending.current;
   }, [projectId]);
 
-  const canEdit = candidates !== null && members !== null;
+  const openEditor = useCallback(async () => {
+    setLoadingCandidates(true);
+    try {
+      setCandidates(await fetchCandidates());
+    } catch (error) {
+      pending.current = null;
+      notifyError(error instanceof ApiError ? error.message : "Não foi possível carregar os usuários disponíveis. Tente novamente.");
+    } finally {
+      setLoadingCandidates(false);
+    }
+  }, [fetchCandidates]);
+
+  const closeEditor = useCallback(() => {
+    setCandidates(null);
+    pending.current = null;
+  }, []);
+
+  useEffect(() => {
+    pending.current = null;
+    setCandidates(null);
+  }, [projectId]);
+
+  const canEdit = canManageMembers && members !== null;
 
   return (
     <>
@@ -108,10 +134,20 @@ export function TeamCard({ projectId, members, canManageFunctions = false }: { p
             <Tooltip>
               <TooltipTrigger
                 render={
-                  <Button type="button" variant="outline" size="icon" aria-label="Editar: Equipe" onClick={() => setOpen(true)} />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label="Editar: Equipe"
+                    aria-busy={loadingCandidates}
+                    disabled={loadingCandidates}
+                    onPointerEnter={() => void fetchCandidates().catch(() => (pending.current = null))}
+                    onFocus={() => void fetchCandidates().catch(() => (pending.current = null))}
+                    onClick={() => void openEditor()}
+                  />
                 }
               >
-                <PencilLine aria-hidden="true" />
+                {loadingCandidates ? <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : <PencilLine aria-hidden="true" />}
               </TooltipTrigger>
               <TooltipContent side="bottom" align="end">
                 Editar
@@ -122,8 +158,8 @@ export function TeamCard({ projectId, members, canManageFunctions = false }: { p
       >
         <Participants members={members} />
       </SectionCard>
-      {open && members !== null && candidates !== null ? (
-        <TeamEditDialog projectId={projectId} members={members} candidates={candidates} canManageFunctions={canManageFunctions} onClose={() => setOpen(false)} />
+      {members !== null && candidates !== null ? (
+        <TeamEditDialog projectId={projectId} members={members} candidates={candidates} canManageFunctions={canManageFunctions} onClose={closeEditor} />
       ) : null}
     </>
   );

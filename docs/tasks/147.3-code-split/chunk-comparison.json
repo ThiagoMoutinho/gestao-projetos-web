@@ -1,0 +1,27 @@
+{
+  "beforeAllViewsKB": 1395,
+  "afterSharedOnlyKB": 605,
+  "views": {
+    "cronograma": {
+      "dynamicGroupKB": 351,
+      "dynamicUniqueVsSharedKB": 351,
+      "estimatedInitialUnionKB": 956,
+      "reductionVsBeforeKB": 439,
+      "reductionPct": 31
+    },
+    "overview": {
+      "dynamicGroupKB": 595,
+      "dynamicUniqueVsSharedKB": 595,
+      "estimatedInitialUnionKB": 1200,
+      "reductionVsBeforeKB": 195,
+      "reductionPct": 14
+    },
+    "eap": {
+      "dynamicGroupKB": 532,
+      "dynamicUniqueVsSharedKB": 532,
+      "estimatedInitialUnionKB": 1137,
+      "reductionVsBeforeKB": 258,
+      "reductionPct": 18
+    }
+  }
+}

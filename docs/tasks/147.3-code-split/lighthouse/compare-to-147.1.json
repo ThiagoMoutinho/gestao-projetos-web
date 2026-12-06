@@ -1,0 +1,158 @@
+[
+  {
+    "name": "detalhe-geral",
+    "form": "mobile",
+    "before": {
+      "perf": 70,
+      "lcp": 6068,
+      "fcp": 870,
+      "tbt": 360,
+      "cls": 0,
+      "si": 2012,
+      "jsKB": 557,
+      "reqs": 60
+    },
+    "after": {
+      "perf": 66,
+      "lcp": 5638,
+      "fcp": 805,
+      "tbt": 498,
+      "cls": 0.045,
+      "si": 2193,
+      "jsKB": 511,
+      "reqs": 64
+    },
+    "jsDeltaKB": -46,
+    "perfDelta": -4
+  },
+  {
+    "name": "detalhe-geral",
+    "form": "desktop",
+    "before": {
+      "perf": 76,
+      "lcp": 1293,
+      "fcp": 230,
+      "tbt": 9,
+      "cls": 0.519,
+      "si": 596,
+      "jsKB": 557,
+      "reqs": 64
+    },
+    "after": {
+      "perf": 75,
+      "lcp": 1220,
+      "fcp": 226,
+      "tbt": 110,
+      "cls": 0.515,
+      "si": 869,
+      "jsKB": 511,
+      "reqs": 68
+    },
+    "jsDeltaKB": -46,
+    "perfDelta": -1
+  },
+  {
+    "name": "detalhe-eap",
+    "form": "mobile",
+    "before": {
+      "perf": 71,
+      "lcp": 5411,
+      "fcp": 827,
+      "tbt": 383,
+      "cls": 0,
+      "si": 1506,
+      "jsKB": 557,
+      "reqs": 36
+    },
+    "after": {
+      "perf": 56,
+      "lcp": 5139,
+      "fcp": 943,
+      "tbt": 1282,
+      "cls": 0,
+      "si": 2071,
+      "jsKB": 494,
+      "reqs": 40
+    },
+    "jsDeltaKB": -63,
+    "perfDelta": -15
+  },
+  {
+    "name": "detalhe-eap",
+    "form": "desktop",
+    "before": {
+      "perf": 98,
+      "lcp": 1058,
+      "fcp": 218,
+      "tbt": 12,
+      "cls": 0.014,
+      "si": 475,
+      "jsKB": 557,
+      "reqs": 40
+    },
+    "after": {
+      "perf": 98,
+      "lcp": 998,
+      "fcp": 322,
+      "tbt": 28,
+      "cls": 0.015,
+      "si": 768,
+      "jsKB": 494,
+      "reqs": 44
+    },
+    "jsDeltaKB": -63,
+    "perfDelta": 0
+  },
+  {
+    "name": "detalhe-cronograma",
+    "form": "mobile",
+    "before": {
+      "perf": 63,
+      "lcp": 5375,
+      "fcp": 805,
+      "tbt": 274,
+      "cls": 0.238,
+      "si": 1815,
+      "jsKB": 557,
+      "reqs": 38
+    },
+    "after": {
+      "perf": 70,
+      "lcp": 5046,
+      "fcp": 839,
+      "tbt": 467,
+      "cls": 0,
+      "si": 2223,
+      "jsKB": 447,
+      "reqs": 39
+    },
+    "jsDeltaKB": -110,
+    "perfDelta": 7
+  },
+  {
+    "name": "detalhe-cronograma",
+    "form": "desktop",
+    "before": {
+      "perf": 94,
+      "lcp": 1222,
+      "fcp": 234,
+      "tbt": 0,
+      "cls": 0.114,
+      "si": 544,
+      "jsKB": 557,
+      "reqs": 42
+    },
+    "after": {
+      "perf": 95,
+      "lcp": 951,
+      "fcp": 283,
+      "tbt": 104,
+      "cls": 0.107,
+      "si": 897,
+      "jsKB": 447,
+      "reqs": 43
+    },
+    "jsDeltaKB": -110,
+    "perfDelta": 1
+  }
+]

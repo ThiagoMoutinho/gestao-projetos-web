@@ -9,6 +9,7 @@ import { getProjectOverview } from "@/lib/api/generated/visão-institucional/vis
 
 import type { EapAccess } from "./eap-access";
 import { canManageMemberFunctions } from "./team-editing";
+import { canManageProjectMembers } from "./project-permissions";
 import type { ProjectDetail, ScheduleView } from "./eap-present";
 import { fieldOf } from "./institutional-about";
 import { EvidencesAndTickets, type EvidenceOrigins } from "./institutional-evidence";
@@ -175,7 +176,14 @@ export function ProjectOverviewSections({
               onScheduleSaved={planning.onScheduleSaved}
             />
           ),
-          equipe: <TeamCard projectId={projectId} members={planning.members} canManageFunctions={canManageMemberFunctions(planning.access.globalRole)} />,
+          equipe: (
+            <TeamCard
+              projectId={projectId}
+              members={planning.members}
+              canManageMembers={canManageProjectMembers(planning.access)}
+              canManageFunctions={canManageMemberFunctions(planning.access.globalRole)}
+            />
+          ),
           evidencias:
             state.status === "loading" ? (
               <CardSkeleton label="Carregando evidências e chamados" lines={3} />

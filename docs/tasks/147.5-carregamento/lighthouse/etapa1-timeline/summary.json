@@ -1,0 +1,156 @@
+{
+  "label": "etapa1-timeline",
+  "url": "http://localhost:3001/projetos/demo-proj-05",
+  "mobile": {
+    "median": {
+      "perf": 49,
+      "lcp": 4594,
+      "fcp": 1095,
+      "tbt": 4737,
+      "cls": 0.064,
+      "mainthreadMs": 11614,
+      "bootupMs": 5001,
+      "longTasks": 20,
+      "jsKB": 512,
+      "scripts": 26,
+      "unusedJsKB": 77,
+      "apiCount": 14
+    },
+    "runs": [
+      {
+        "perf": 58,
+        "lcp": 3465,
+        "fcp": 1095,
+        "tbt": 3646,
+        "cls": 0.064,
+        "mainthreadMs": 10730,
+        "bootupMs": 4808,
+        "longTasks": 20,
+        "jsKB": 512,
+        "scripts": 26,
+        "unusedJsKB": 77,
+        "apiCount": 14
+      },
+      {
+        "perf": 48,
+        "lcp": 4778,
+        "fcp": 1219,
+        "tbt": 6536,
+        "cls": 0.045,
+        "mainthreadMs": 15780,
+        "bootupMs": 7284,
+        "longTasks": 20,
+        "jsKB": 512,
+        "scripts": 26,
+        "unusedJsKB": 77,
+        "apiCount": 14
+      },
+      {
+        "perf": 49,
+        "lcp": 4594,
+        "fcp": 1015,
+        "tbt": 4737,
+        "cls": 0.064,
+        "mainthreadMs": 11614,
+        "bootupMs": 5001,
+        "longTasks": 20,
+        "jsKB": 512,
+        "scripts": 26,
+        "unusedJsKB": 77,
+        "apiCount": 14
+      }
+    ],
+    "api": [
+      "/notifications/inbox?read=false&limit=1",
+      "/admin/capabilities",
+      "/projects",
+      "/admin/configuration/OPERATIONAL_PAUSE_REASON/options",
+      "/admin/configuration/OPERATIONAL_PARALYSIS_REASON/options",
+      "/admin/configuration/RESOLUTION_OWNER_KIND/options",
+      "/projects/demo-proj-05/operational-episodes",
+      "/projects/demo-proj-05/member-candidates",
+      "/projects/demo-proj-05/executive-summary",
+      "/me/overview-layout",
+      "/projects/demo-proj-05/overview",
+      "/projects/demo-proj-05/schedule-monitoring",
+      "/projects/demo-proj-05/schedule-history?limit=1&includeInitial=false",
+      "/admin/configuration/EAP_EVIDENCE_KIND/options"
+    ]
+  },
+  "desktop": {
+    "median": {
+      "perf": 74,
+      "lcp": 1027,
+      "fcp": 237,
+      "tbt": 139,
+      "cls": 0.585,
+      "mainthreadMs": 1887,
+      "bootupMs": 927,
+      "longTasks": 6,
+      "jsKB": 512,
+      "scripts": 26,
+      "unusedJsKB": 78,
+      "apiCount": 14
+    },
+    "runs": [
+      {
+        "perf": 74,
+        "lcp": 975,
+        "fcp": 265,
+        "tbt": 139,
+        "cls": 0.569,
+        "mainthreadMs": 1887,
+        "bootupMs": 927,
+        "longTasks": 6,
+        "jsKB": 512,
+        "scripts": 26,
+        "unusedJsKB": 78,
+        "apiCount": 14
+      },
+      {
+        "perf": 76,
+        "lcp": 1027,
+        "fcp": 223,
+        "tbt": 66,
+        "cls": 0.616,
+        "mainthreadMs": 1288,
+        "bootupMs": 574,
+        "longTasks": 2,
+        "jsKB": 512,
+        "scripts": 26,
+        "unusedJsKB": 78,
+        "apiCount": 14
+      },
+      {
+        "perf": 61,
+        "lcp": 1443,
+        "fcp": 237,
+        "tbt": 292,
+        "cls": 0.585,
+        "mainthreadMs": 1931,
+        "bootupMs": 990,
+        "longTasks": 7,
+        "jsKB": 512,
+        "scripts": 26,
+        "unusedJsKB": 78,
+        "apiCount": 14
+      }
+    ],
+    "api": [
+      "/notifications/inbox?read=false&limit=1",
+      "/admin/capabilities",
+      "/projects",
+      "/admin/configuration/OPERATIONAL_PAUSE_REASON/options",
+      "/admin/configuration/OPERATIONAL_PARALYSIS_REASON/options",
+      "/admin/configuration/RESOLUTION_OWNER_KIND/options",
+      "/projects/demo-proj-05/operational-episodes",
+      "/projects/demo-proj-05/member-candidates",
+      "/projects/demo-proj-05/executive-summary",
+      "/me/overview-layout",
+      "/projects/demo-proj-05/overview",
+      "/projects/demo-proj-05/schedule-monitoring",
+      "/admin/configuration/EAP_EVIDENCE_KIND/options",
+      "/projects/demo-proj-05/schedule-history?limit=1&includeInitial=false"
+    ]
+  }
+}

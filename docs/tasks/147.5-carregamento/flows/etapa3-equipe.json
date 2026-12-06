@@ -1,0 +1,77 @@
+{
+  "label": "etapa3-equipe",
+  "url": "http://localhost:3001/projetos/demo-proj-05",
+  "steps": [
+    {
+      "id": "timeline-visivel",
+      "label": "Rolar até a Linha do tempo",
+      "ok": true,
+      "count": 11,
+      "calls": [
+        "GET /projects/demo-proj-05/schedule-history?limit=200&includeInitial=false",
+        "GET /projects/demo-proj-05/audit?entityType=PROJECT&entityId=demo-proj-05&limit=50",
+        "GET /projects/demo-proj-05/phases/demo-phase-05/milestones/demo-milestone-05-pendente/deliveries",
+        "GET /projects/demo-proj-05/phases/1fe4e2d8-8e51-4462-beab-b5e7bc26c65d/milestones/1b1d006f-e73f-4168-9530-178612e9cff3/deliveries",
+        "GET /projects/demo-proj-05/phases/1fe4e2d8-8e51-4462-beab-b5e7bc26c65d/milestones/befce090-130e-482a-8431-17ea15103105/deliveries",
+        "GET /projects/demo-proj-05/phases/4311248f-4666-4ec7-866a-ccf8266c089d/milestones/b43dbfcb-d9e7-44b5-94ac-473bae45e697/deliveries",
+        "GET /projects/demo-proj-05/phases/319b8177-cbb7-40b7-8bfa-a45233b8de0d/milestones/1165187c-7465-48da-9a13-18c993867d8a/deliveries",
+        "GET /projects/demo-proj-05/phases/319b8177-cbb7-40b7-8bfa-a45233b8de0d/milestones/775b3584-2e12-4bf6-99c8-da7397a2e24e/deliveries",
+        "GET /projects/demo-proj-05/phases/319b8177-cbb7-40b7-8bfa-a45233b8de0d/milestones/930db16f-d3af-4815-8b2e-e8d9a3e169a8/deliveries",
+        "GET /projects/demo-proj-05/phases/319b8177-cbb7-40b7-8bfa-a45233b8de0d/milestones/61a958d1-7751-4641-ae65-b16869d2b3cb/deliveries",
+        "GET /projects/demo-proj-05/phases/319b8177-cbb7-40b7-8bfa-a45233b8de0d/tasks/1a10fdac-5197-4ec8-8a58-5fb4415b121c/impediments"
+      ]
+    },
+    {
+      "id": "marcos-painel",
+      "label": "Abrir painel Marcos e Homologações",
+      "ok": true,
+      "count": 0,
+      "calls": []
+    },
+    {
+      "id": "marcos-homologacao",
+      "label": "Expandir um marco (homologação)",
+      "ok": true,
+      "count": 2,
+      "calls": [
+        "GET /projects/demo-proj-05/phases/1fe4e2d8-8e51-4462-beab-b5e7bc26c65d/milestones/1b1d006f-e73f-4168-9530-178612e9cff3/deliveries",
+        "GET /projects/demo-proj-05/evidences?milestoneId=1b1d006f-e73f-4168-9530-178612e9cff3"
+      ]
+    },
+    {
+      "id": "resumo-painel",
+      "label": "Abrir painel do Resumo executivo",
+      "ok": true,
+      "count": 0,
+      "calls": []
+    },
+    {
+      "id": "equipe-editar",
+      "label": "Abrir edição da Equipe (candidatos)",
+      "ok": true,
+      "count": 2,
+      "calls": [
+        "GET /projects/demo-proj-05/member-candidates",
+        "GET /project-member-functions"
+      ]
+    }
+  ],
+  "open": {
+    "count": 13,
+    "calls": [
+      "GET /notifications/inbox?read=false&limit=1",
+      "GET /admin/capabilities",
+      "GET /projects",
+      "GET /admin/configuration/OPERATIONAL_PAUSE_REASON/options",
+      "GET /admin/configuration/OPERATIONAL_PARALYSIS_REASON/options",
+      "GET /admin/configuration/RESOLUTION_OWNER_KIND/options",
+      "GET /projects/demo-proj-05/operational-episodes",
+      "GET /projects/demo-proj-05/executive-summary",
+      "GET /me/overview-layout",
+      "GET /projects/demo-proj-05/overview",
+      "GET /projects/demo-proj-05/schedule-monitoring",
+      "GET /admin/configuration/EAP_EVIDENCE_KIND/options",
+      "GET /projects/demo-proj-05/schedule-history?limit=1&includeInitial=false"
+    ]
+  }
+}

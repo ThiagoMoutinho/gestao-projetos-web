@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   SquareArrowOutUpRight,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -23,16 +24,18 @@ import { cn } from "@/lib/utils";
 
 import type { EapAccess } from "./eap-access";
 import type { HistoryEntry, HistoryTone } from "./eap-history-entries";
-import {
-  MilestoneHomologation,
-  prefetchMilestoneHomologation,
-} from "./eap-milestone-homologation";
 import { ExpandableText } from "./institutional-shared";
 import { civilDateInput, type ProjectDetail } from "./eap-present";
 import { DrawerCard, DrawerCount, DrawerEmpty, DrawerNav } from "./overview-detail-drawer";
 import { SectionCard, SectionEmpty } from "./overview-panel";
 import { mergeAllMilestones } from "./milestone-order";
 import { milestoneTypeLabel } from "./project-records";
+
+/** Homologação só aparece com um marco aberto no painel: o módulo é baixado nesse momento (ou no hover da linha). */
+const loadHomologation = () => import("./eap-milestone-homologation");
+const MilestoneHomologation = dynamic(() => loadHomologation().then((module) => module.MilestoneHomologation), {
+  loading: () => <Skeleton className="h-[52px] w-full rounded-[7px]" />,
+});
 
 export type MonitoringState =
   | { status: "loading" }
@@ -436,7 +439,7 @@ export function MilestonesCard({
   const prefetch = (id: string) => {
     const milestone = byId.get(id);
     if (milestone) {
-      prefetchMilestoneHomologation(project.id, milestone, true);
+      void loadHomologation().then((module) => module.prefetchMilestoneHomologation(project.id, milestone, true));
     }
   };
   /** Quantos marcos a prévia do cartão lista; o restante abre no painel. */

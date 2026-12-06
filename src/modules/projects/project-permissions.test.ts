@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import type { GetProject200RolesItem } from "@/lib/api/generated/model/getProject200RolesItem";
+
+import { buildEapAccess } from "./eap-access.ts";
 import {
   actsAsSupplier,
   canCreateProject,
+  canManageProjectMembers,
   canListAllProjects,
   canViewProject,
   isReadOnlyProjectMember,
@@ -70,6 +74,22 @@ describe("project-permissions", () => {
     assert.equal(forn.canManageStructure, false);
     assert.equal(forn.canCreateItems, true);
     assert.equal(forn.canDeliverMilestone, true);
+  });
+
+  it("gestão de participantes espelha canManageProjectMembers da API", () => {
+    const can = (globalRole: string, memberRoles: GetProject200RolesItem[], userId = "u-1") =>
+      canManageProjectMembers(buildEapAccess({ userId, ownerId: "owner-1", globalRole, memberRoles }));
+
+    assert.equal(can("ADMIN", []), true);
+    assert.equal(can("PMO", []), true);
+    assert.equal(can("COORDENADOR", []), true);
+    assert.equal(can("FORNECEDOR", ["GESTOR"]), false);
+    assert.equal(can("COLABORADOR", ["DONO_PROJETO"]), false);
+    assert.equal(can("GESTOR", [], "owner-1"), true);
+    assert.equal(can("GESTOR", ["GESTOR"]), true);
+    assert.equal(can("GESTOR", ["GESTOR", "FORNECEDOR"]), true);
+    assert.equal(can("GESTOR", ["RESPONSAVEL_TECNICO"]), false);
+    assert.equal(can("GESTOR", ["PATROCINADOR"]), false);
   });
 
   it("sem vínculo não visualiza o projeto", () => {

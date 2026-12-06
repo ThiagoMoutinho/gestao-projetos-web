@@ -7,6 +7,9 @@ const CONTROLS = "button, a[href], input, textarea, select, [role=tab]";
 /**
  * Diz se o conteúdo de um elemento passa da altura que ele pode ter (o cartão chegou ao limite máximo e o resto está
  * oculto) e desativa (`inert`) os controles que ficam cortados. Acompanha mudanças de tamanho do elemento e do conteúdo, então vale também quando os dados chegam depois.
+ *
+ * Medição agregada em `requestAnimationFrame` e `ResizeObserver` só no próprio elemento (o `MutationObserver` já
+ * reage a mudanças na subárvore). Observar cada descendente gerava tempestade de layout na montagem da Visão Geral.
  */
 export function useOverflow(element: HTMLElement | null) {
   const [state, setState] = useState({ overflowing: false, cut: 0 });
@@ -15,7 +18,13 @@ export function useOverflow(element: HTMLElement | null) {
     if (!element) {
       return;
     }
-    const measure = () => {
+    let frame = 0;
+    let cancelled = false;
+
+    const measureNow = () => {
+      if (cancelled) {
+        return;
+      }
       const over = element.scrollHeight > element.clientHeight + 1;
       const limit = element.getBoundingClientRect().bottom;
       // O corte acontece no fim da última linha de texto inteira (nunca no meio de uma linha): `cut` é o que se esconde embaixo.
@@ -69,20 +78,27 @@ export function useOverflow(element: HTMLElement | null) {
         control.toggleAttribute("inert", over && control.getBoundingClientRect().bottom > clip + 0.5);
       });
     };
-    const observer = new ResizeObserver(measure);
-    const observeAll = () => {
-      observer.disconnect();
-      observer.observe(element);
-      element.querySelectorAll("*").forEach((child) => observer.observe(child));
+
+    const schedule = () => {
+      if (frame) {
+        return;
+      }
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        measureNow();
+      });
     };
-    const mutations = new MutationObserver(() => {
-      observeAll();
-      measure();
-    });
+
+    const observer = new ResizeObserver(schedule);
+    observer.observe(element);
+    const mutations = new MutationObserver(schedule);
     mutations.observe(element, { childList: true, subtree: true, characterData: true });
-    observeAll();
-    measure();
+    schedule();
     return () => {
+      cancelled = true;
+      if (frame) {
+        window.cancelAnimationFrame(frame);
+      }
       observer.disconnect();
       mutations.disconnect();
       // Sem o limite (cartão expandido), nada fica cortado: os controles voltam a responder.

@@ -132,7 +132,12 @@ export function ProjectOverview({
           ) : (
             <Badge variant="outline">Situação indisponível</Badge>
           )}
-          <ProjectClosure projectId={project.id} closed={closed} canClose={canCloseProject(access)} />
+          <ProjectClosure
+            projectId={project.id}
+            closed={closed}
+            canClose={canCloseProject(access)}
+            readyForClosure={data?.situation.readyForClosure ?? false}
+          />
           <Button type="button" size="sm" className="gap-1.5" onClick={onOpenEap}>
             <Network aria-hidden="true" />
             Acessar EAP

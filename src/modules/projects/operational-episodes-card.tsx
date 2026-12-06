@@ -144,7 +144,9 @@ export function OperationalEpisodesCard({
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   const [target, setTarget] = useState<ListOperationalEpisodes200DataItem | null>(null);
+  /** Só necessário no diálogo de paralisação; carregado sob demanda para não duplicar `getProjectOverview` na montagem. */
   const [responsibleCompany, setResponsibleCompany] = useState<string | null>(null);
+  const [companyStatus, setCompanyStatus] = useState<"idle" | "loading" | "ready">("idle");
 
   useEffect(() => {
     let active = true;
@@ -169,20 +171,33 @@ export function OperationalEpisodesCard({
   }, [projectId, version, refreshKey]);
 
   useEffect(() => {
+    setCompanyStatus("idle");
+    setResponsibleCompany(null);
+  }, [projectId, refreshKey]);
+
+  useEffect(() => {
+    if (!paralysisOpen || companyStatus !== "idle") {
+      return;
+    }
     let active = true;
+    setCompanyStatus("loading");
     getProjectOverview(projectId)
       .then((response) => {
-        if (!active || response.status !== 200) return;
-        const company = response.data.profile.responsibleCompany.published?.value?.trim() || null;
+        if (!active) return;
+        const company =
+          response.status === 200 ? response.data.profile.responsibleCompany.published?.value?.trim() || null : null;
         setResponsibleCompany(company);
+        setCompanyStatus("ready");
       })
       .catch(() => {
-        if (active) setResponsibleCompany(null);
+        if (!active) return;
+        setResponsibleCompany(null);
+        setCompanyStatus("ready");
       });
     return () => {
       active = false;
     };
-  }, [projectId, refreshKey]);
+  }, [paralysisOpen, companyStatus, projectId]);
 
   const reload = () => {
     setState({ status: "loading" });

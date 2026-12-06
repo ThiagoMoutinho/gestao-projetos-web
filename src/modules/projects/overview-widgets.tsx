@@ -125,6 +125,7 @@ function useOverviewLayout() {
 /** Anima a troca de posição dos widgets (FLIP): cada um desliza do lugar antigo para o novo. */
 function useFlip(container: React.RefObject<HTMLElement | null>, signature: string) {
   const previous = useRef(new Map<string, DOMRect>());
+  const primed = useRef(false);
   useLayoutEffect(() => {
     const root = container.current;
     if (!root) {
@@ -132,7 +133,19 @@ function useFlip(container: React.RefObject<HTMLElement | null>, signature: stri
     }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const next = new Map<string, DOMRect>();
-    root.querySelectorAll<HTMLElement>("[data-widget]").forEach((element) => {
+    const nodes = root.querySelectorAll<HTMLElement>("[data-widget]");
+    // Primeira medição só guarda posições: na montagem (e após hidratação) não há transição útil e
+    // `getBoundingClientRect` em todos os widgets compete com o restante da thread principal.
+    if (!primed.current) {
+      nodes.forEach((element) => {
+        const id = element.dataset.widget as string;
+        next.set(id, element.getBoundingClientRect());
+      });
+      previous.current = next;
+      primed.current = true;
+      return;
+    }
+    nodes.forEach((element) => {
       const id = element.dataset.widget as string;
       const rect = element.getBoundingClientRect();
       next.set(id, rect);

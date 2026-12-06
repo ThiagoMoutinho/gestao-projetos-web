@@ -1,0 +1,57 @@
+{
+  "metrics": [
+    {
+      "file": "geral-mobile-r1.report.json",
+      "perf": 68,
+      "tbt": 433,
+      "lcp": 5570,
+      "main": 3544,
+      "boot": 1558,
+      "js": 511,
+      "long": 10,
+      "unused": 76
+    },
+    {
+      "file": "geral-mobile-r2.report.json",
+      "perf": 60,
+      "tbt": 831,
+      "lcp": 5323,
+      "main": 4303,
+      "boot": 2131,
+      "js": 511,
+      "long": 12,
+      "unused": 76
+    },
+    {
+      "file": "geral-mobile-r3.report.json",
+      "perf": 50,
+      "tbt": 4768,
+      "lcp": 4918,
+      "main": 11754,
+      "boot": 3852,
+      "js": 511,
+      "long": 20,
+      "unused": 76
+    },
+    {
+      "file": "geral-mobile-r1.json",
+      "perf": 43,
+      "tbt": 7859,
+      "lcp": 5169,
+      "main": 17107,
+      "boot": 7114,
+      "js": 511,
+      "long": 20,
+      "unused": 76
+    }
+  ],
+  "median": {
+    "perf": 50,
+    "tbt": 831,
+    "lcp": 5169,
+    "mainthreadMs": 4303,
+    "bootupMs": 2131,
+    "jsKB": 511
+  },
+  "representative": "geral-mobile-r2.report.json"
+}
