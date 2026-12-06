@@ -12,6 +12,7 @@ alwaysApply: false
 - Não invente logotipo oficial do IGEPPS nem espalhe hex nos componentes.
 - Validação de campo: mensagem no próprio input (`FieldError`). Sem toast paralelo pelo mesmo erro. Toast só para sucesso, API/rede e falha de operação.
 - `EditDialogHeader`: instrução/orientação em `details` (Info ao lado do Fechar), não como subtítulo longo sob o título.
+- Estado vazio de cartão (`SectionCard` e correlatos): use `SectionEmpty` (`modules/projects/overview-panel.tsx`) — ícone no tom do cartão, título e descrição curta. Não deixe só um parágrafo muted. Nos Sheets continue com `DrawerEmpty`; em campos de formulário, o vazio inline com borda tracejada.
 
 ```tsx
 // ❌ BAD
@@ -20,4 +21,13 @@ alwaysApply: false
 // ✅ GOOD
 import { Button } from "@/components/ui/button";
 <Button type="submit">Salvar</Button>
+```
+
+```tsx
+// ❌ BAD — vazio de cartão só com texto
+<p className="text-xs text-muted-foreground">Nenhum registro.</p>
+
+// ✅ GOOD
+import { SectionEmpty } from "@/modules/projects/overview-panel";
+<SectionEmpty icon={History} tone="amber" title="Nenhuma solicitação pendente" description="Quando houver propostas, elas aparecem aqui." />
 ```

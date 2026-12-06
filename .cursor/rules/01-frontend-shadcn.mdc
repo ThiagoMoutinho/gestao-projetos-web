@@ -20,4 +20,5 @@ alwaysApply: true
 - Para controles interativos, garanta foco visível, navegação por teclado, ARIA apropriado, contraste, responsividade e `prefers-reduced-motion`.
 - Transições suaves e discretas são obrigatórias: navegação, Sheet, Accordion, Collapsible, Tabs, hover e feedback. Priorize CSS/recursos existentes, sem atrasos artificiais ou animações que prejudiquem desempenho.
 - Nunca invente dados, percentuais, prazos, status ou indicadores para preencher a interface. Mostre estado vazio, loading ou indisponibilidade.
+- Estado vazio de cartão (`SectionCard` / widgets): use `SectionEmpty` (`modules/projects/overview-panel.tsx`) — ícone colorido no tom do cartão, título e descrição. Não substitua por um parágrafo muted solto. Nos Sheets da Visão Geral continue com `DrawerEmpty`; em formulários/painéis EAP, o vazio inline com borda tracejada permanece.
 - Antes de concluir, informe quais componentes shadcn/ui foram reutilizados e justifique exceções.

@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import type { ComponentType } from "react";
+import { useLayoutEffect, useRef, useState, type ComponentType } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -120,6 +120,9 @@ export type DrawerNavItem = { id: string; label: string; icon: ComponentType<{ c
  * Barra de navegação fixa no topo da área rolável do painel: pílulas com ícone, rótulo e, se houver, a quantidade.
  * Fundo opaco e z-index acima do conteúdo (ícones da timeline, cartões) para o scroll não atravessar o filtro.
  * No Sobre o projeto leva a cada seção; na Linha do tempo filtra os eventos por tipo.
+ *
+ * Em `inline`, os nomes ficam ao lado dos ícones enquanto couberem; se a faixa ficar apertada, os inativos
+ * passam a ícone + contagem (o ativo mantém o rótulo) para evitar scroll horizontal.
  */
 export function DrawerNav({
   items,
@@ -136,10 +139,51 @@ export function DrawerNav({
   wrapperRef?: React.Ref<HTMLDivElement>;
   /**
    * `sheet`: sticky no topo da área rolável do OverviewDetailDrawer (Linha do tempo).
-   * `inline`: mesmo visual das pílulas, sem sticky/bleed — uso embutido (histórico da EAP).
+   * `inline`: mesmo visual das pílulas, sem sticky/bleed — uso embutido (Cronograma, histórico da EAP).
    */
   layout?: "sheet" | "inline";
 }) {
+  const navRef = useRef<HTMLElement>(null);
+  const compactRef = useRef(false);
+  const widthRef = useRef(0);
+  const [compact, setCompact] = useState(false);
+  const inline = layout === "inline";
+
+  useLayoutEffect(() => {
+    compactRef.current = compact;
+  }, [compact]);
+
+  useLayoutEffect(() => {
+    if (!inline) {
+      setCompact(false);
+      return;
+    }
+    const el = navRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const width = el.clientWidth;
+      if (!compactRef.current) {
+        if (el.scrollWidth > width + 1) setCompact(true);
+      } else if (width > widthRef.current) {
+        // Largura cresceu: tenta de novo com todos os rótulos; o efeito abaixo recolhe se ainda não couber.
+        setCompact(false);
+      }
+      widthRef.current = width;
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [inline, items, active]);
+
+  useLayoutEffect(() => {
+    if (!inline || compact) return;
+    const el = navRef.current;
+    if (el && el.scrollWidth > el.clientWidth + 1) setCompact(true);
+  }, [inline, compact, items, active]);
+
   return (
     <div
       ref={wrapperRef}
@@ -149,11 +193,14 @@ export function DrawerNav({
           : "border-b border-border/80 py-2 dark:border-border",
       )}
     >
-      <nav aria-label={label} className="flex flex-wrap gap-1">
+      <nav
+        ref={navRef}
+        aria-label={label}
+        className={cn("flex gap-1", inline ? "flex-nowrap overflow-hidden" : "flex-wrap")}
+      >
         {items.map(({ id, label: text, icon: Icon, count }) => {
           const selected = active === id;
-          /** Painel estreito da EAP: rótulo só no ativo; demais ficam ícone + contagem (sem scroll). */
-          const showLabel = layout === "sheet" || selected;
+          const showLabel = layout === "sheet" || selected || !compact;
           return (
             <button
               key={id}
@@ -163,7 +210,7 @@ export function DrawerNav({
               aria-current={selected ? "true" : undefined}
               onClick={() => onSelect(id)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2 py-1.5 text-xs font-medium transition-[color,background-color,border-color] duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-1.5 text-xs font-medium transition-[color,background-color,border-color] duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
                 selected
                   ? "border-primary/30 bg-primary/10 text-primary"
                   : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground",

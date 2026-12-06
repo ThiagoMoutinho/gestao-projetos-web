@@ -56,7 +56,7 @@ import {
 import { HistorySheet, type ItemTarget, ValidatorDialog, ValidatorLine } from "./delivery-item-oversight";
 import { DeliveryTemplatesDialog } from "./delivery-templates-dialog";
 import { personName, stamp, useAction } from "./institutional-shared";
-import { SectionCard } from "./overview-panel";
+import { SectionCard, SectionEmpty } from "./overview-panel";
 
 type Version = ListDeliveryVersions200DataItem;
 type Item = ListDeliveryVersions200DataItemItemsItem;
@@ -171,17 +171,16 @@ export function DeliveryComplianceCard({
           </Button>
         </div>
       ) : versions.length === 0 ? (
-        <div className="flex items-start gap-3 rounded-lg border border-dashed border-border bg-muted/40 px-3 py-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
-            <PackagePlus className="size-[18px]" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-foreground">Nenhuma versão registrada</p>
-            <p className="text-xs text-muted-foreground">
-              {canCreate ? "Crie a primeira versão em “Nova versão” para abrir o checklist documental do modelo da natureza do projeto." : "O gestor ou o fornecedor cria a versão da entrega."}
-            </p>
-          </div>
-        </div>
+        <SectionEmpty
+          icon={PackagePlus}
+          tone="blue"
+          title="Nenhuma versão registrada"
+          description={
+            canCreate
+              ? "Crie a primeira versão em “Nova versão” para abrir o checklist documental do modelo da natureza do projeto."
+              : "O gestor ou o fornecedor cria a versão da entrega."
+          }
+        />
       ) : (
         <>
         <ComplianceOverview versions={versions} />

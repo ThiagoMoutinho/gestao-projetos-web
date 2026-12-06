@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 import type { ProjectDetail } from "./eap-present";
 import { DrawerCard, DrawerCount, DrawerNav } from "./overview-detail-drawer";
-import { SectionCard } from "./overview-panel";
+import { SectionCard, SectionEmpty } from "./overview-panel";
 import { nextVisibleCount, TIMELINE_PAGE as TIMELINE_FIRST_PAGE, visibleCount } from "./progressive-list";
 import {
   auditEvents,
@@ -135,7 +135,12 @@ export function ProjectTimelineCard({ project, refreshKey }: { project: ProjectD
       ) : state.status === "error" ? (
         <p role="alert" className="text-xs text-muted-foreground">Não foi possível consultar a linha do tempo.</p>
       ) : events.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Nenhum evento registrado neste projeto.</p>
+        <SectionEmpty
+          icon={History}
+          tone="purple"
+          title="Nenhum evento registrado"
+          description="Reprogramações, entregas, impedimentos e auditoria passam a aparecer aqui."
+        />
       ) : (
         <TimelineList events={events.slice(0, CARD_PREVIEW)} partial={state.partial} />
       )}

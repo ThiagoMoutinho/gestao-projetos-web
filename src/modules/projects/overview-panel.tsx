@@ -1,10 +1,12 @@
 "use client";
 
-import type { Flag } from "lucide-react";
+import type { Flag, LucideIcon } from "lucide-react";
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { Card } from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { cn } from "@/lib/utils";
 
 import { SeeMore } from "./institutional-shared";
 import { OverviewDetailDrawer } from "./overview-detail-drawer";
@@ -336,5 +338,53 @@ export function Fact({ label, value }: { label: string; value: string }) {
       <dt className="text-[11px] text-muted-foreground">{label}</dt>
       <dd className="truncate text-xs font-semibold">{value}</dd>
     </div>
+  );
+}
+
+/**
+ * Estado vazio de cartão (`SectionCard` e correlatos): ícone no tom do cartão, título e contexto,
+ * sem caixa/fundo extra em volta da mensagem. Use quando a lista/bloco inteiro não tem dados.
+ * Nos Sheets continue com `DrawerEmpty`; em campos de formulário, o vazio inline com borda tracejada.
+ */
+export function SectionEmpty({
+  icon: Icon,
+  tone = "blue",
+  title,
+  description,
+  compact = false,
+  className,
+}: {
+  icon: LucideIcon;
+  tone?: keyof typeof SECTION_TONE;
+  title: string;
+  description?: string;
+  /** Prévia estreita (filtro sem resultado dentro de um cartão que já tem cabeçalho/nav). */
+  compact?: boolean;
+  className?: string;
+}) {
+  return (
+    <Empty
+      className={cn(
+        "border-0 bg-transparent",
+        compact ? "flex-none gap-2.5 py-6" : "flex-1 gap-3 py-8",
+        className,
+      )}
+      role="status"
+    >
+      <EmptyHeader className={cn("gap-2", compact && "gap-1.5")}>
+        <EmptyMedia
+          variant="icon"
+          className={cn(
+            "mb-0 rounded-xl ring-1 ring-inset",
+            compact ? "size-10 [&_svg]:size-4" : "size-12 [&_svg]:size-5",
+            SECTION_TONE[tone],
+          )}
+        >
+          <Icon aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle className={cn("font-semibold text-foreground", compact ? "text-xs" : "text-sm")}>{title}</EmptyTitle>
+        {description ? <EmptyDescription className="text-xs text-muted-foreground">{description}</EmptyDescription> : null}
+      </EmptyHeader>
+    </Empty>
   );
 }

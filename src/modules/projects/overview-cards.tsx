@@ -30,7 +30,7 @@ import {
 import { ExpandableText } from "./institutional-shared";
 import { civilDateInput, type ProjectDetail } from "./eap-present";
 import { DrawerCard, DrawerCount, DrawerEmpty, DrawerNav } from "./overview-detail-drawer";
-import { SectionCard } from "./overview-panel";
+import { SectionCard, SectionEmpty } from "./overview-panel";
 import { mergeAllMilestones } from "./milestone-order";
 import { milestoneTypeLabel } from "./project-records";
 
@@ -387,10 +387,19 @@ function useMilestoneData(monitoring: MonitoringState, project: ProjectDetail) {
   );
 
   const lists: Record<Tab, Entry[]> = { pendentes, proximos, todos };
-  const empty: Record<Tab, string> = {
-    pendentes: "Nenhuma entrega aguardando análise ou homologação.",
-    proximos: "Nenhum marco previsto que ainda não tenha sido entregue.",
-    todos: "Nenhum marco cadastrado neste projeto.",
+  const empty: Record<Tab, { title: string; description: string }> = {
+    pendentes: {
+      title: "Nenhuma entrega pendente",
+      description: "Não há marcos aguardando análise ou homologação neste momento.",
+    },
+    proximos: {
+      title: "Nenhum marco previsto",
+      description: "Não há marcos futuros que ainda não tenham sido entregues.",
+    },
+    todos: {
+      title: "Nenhum marco cadastrado",
+      description: "Cadastre marcos na EAP para acompanhar entregas e homologações.",
+    },
   };
   const ready = monitoring.status === "ready";
   return { lists, empty, ready, byId, names };
@@ -442,7 +451,12 @@ export function MilestonesCard({
   const rows = (key: Tab, inDrawer: boolean) => {
     const list = lists[key];
     if (list.length === 0) {
-      return inDrawer ? <DrawerEmpty>{ready ? empty[key] : ""}</DrawerEmpty> : <CardMessage>{ready ? empty[key] : ""}</CardMessage>;
+      if (!ready) return null;
+      return inDrawer ? (
+        <DrawerEmpty>{empty[key].description}</DrawerEmpty>
+      ) : (
+        <SectionEmpty compact icon={Flag} tone="green" title={empty[key].title} description={empty[key].description} />
+      );
     }
     return (
       <ul className="flex flex-col divide-y divide-border/70 dark:divide-border">
@@ -633,7 +647,12 @@ export function ExecutiveHistoryCard({ history }: { history: HistoryState }) {
       ) : history.status === "error" ? (
         <CardMessage>Não foi possível consultar o histórico.</CardMessage>
       ) : entries.length === 0 ? (
-        <CardMessage>Nenhum evento registrado.</CardMessage>
+        <SectionEmpty
+          icon={History}
+          tone="purple"
+          title="Nenhum evento registrado"
+          description="Decisões e atualizações do projeto passam a aparecer aqui assim que forem registradas."
+        />
       ) : (
         <HistoryTimeline entries={entries} clamp={false} />
       )}

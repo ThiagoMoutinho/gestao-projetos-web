@@ -16,7 +16,7 @@ import { canReschedule, type EapAccess } from "./eap-access";
 import { formatCivilDate } from "./eap-date-field";
 import { civilDay } from "./eap-deadline";
 import type { ScheduleView } from "./eap-present";
-import { SectionCard } from "./overview-panel";
+import { SectionCard, SectionEmpty } from "./overview-panel";
 import { baselineDeviation, buildTimeline, consolidateSchedule, milestoneProgress, timelineMilestones, type PlanningItem } from "./planning-panel";
 import { ProjectPlanningDialog } from "./project-planning-dialog";
 import { actualProjectRange, daysAgo } from "./cronograma";
@@ -260,9 +260,13 @@ export function ScheduleSummaryCard({
               </div>
             </div>
           ) : (
-            <p className="rounded-xl bg-muted/30 px-4 py-3.5 text-xs text-muted-foreground dark:bg-muted/20">
-              Nenhuma tarefa ou marco com data planejada. O cronograma aparece quando houver compromissos datados.
-            </p>
+            <SectionEmpty
+              compact
+              icon={CalendarRange}
+              tone="purple"
+              title="Nenhuma data planejada"
+              description="O cronograma aparece quando houver tarefas ou marcos com datas na EAP."
+            />
           )}
         </div>
       )}

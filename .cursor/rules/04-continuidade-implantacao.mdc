@@ -13,3 +13,4 @@ Espelho da regra do workspace. Texto canônico: `tasks/139.md` e `.cursor/rules/
 - Autorização centralizada no backend; UI só reflete.
 - Sem deploy/remoto/produção sem autorização explícita.
 - Relatório de entrega em toda tarefa (escopo, arquivos, testes, pendências, infra).
+- Vazio de cartão: `SectionEmpty`. Sheets: `DrawerEmpty`. Formulários: vazio inline tracejado.

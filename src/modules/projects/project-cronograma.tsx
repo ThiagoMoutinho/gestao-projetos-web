@@ -46,7 +46,7 @@ import { EapStatusBadge } from "./eap-status-badge";
 import { baselineDeviation, buildTimeline, consolidateSchedule, daysBetween } from "./planning-panel";
 import { ScheduleHistoryList } from "./planning-overview";
 import { DrawerCard, DrawerCount, DrawerEmpty, DrawerNav } from "./overview-detail-drawer";
-import { SectionCard } from "./overview-panel";
+import { SectionCard, SectionEmpty } from "./overview-panel";
 import { ProjectPlanningDialog } from "./project-planning-dialog";
 import { projectStatusKind, projectStatusLabel } from "./project-status";
 
@@ -420,9 +420,13 @@ function SummaryCard({
               </div>
             </div>
           ) : (
-            <p className="rounded-xl bg-muted/30 px-4 py-3.5 text-xs text-muted-foreground dark:bg-muted/20">
-              Nenhuma data planejada. O resumo aparece quando houver compromissos datados na EAP.
-            </p>
+            <SectionEmpty
+              compact
+              icon={CalendarRange}
+              tone="purple"
+              title="Nenhuma data planejada"
+              description="O resumo aparece quando houver compromissos datados na EAP."
+            />
           )}
 
           {!recorded ? (
@@ -531,9 +535,19 @@ function PhaseChart({ rows, axis, loading, onOpenEap }: { rows: PhaseRow[]; axis
           <Skeleton className="h-14 rounded-xl motion-reduce:animate-none" />
         </div>
       ) : rows.length === 0 ? (
-        <p className="rounded-xl bg-muted/30 px-4 py-3.5 text-sm text-muted-foreground dark:bg-muted/20">O projeto ainda não tem fases. Crie as fases na EAP para montar o cronograma.</p>
+        <SectionEmpty
+          icon={Layers}
+          tone="blue"
+          title="Nenhuma fase registrada"
+          description="Crie as fases na EAP para montar o cronograma do projeto."
+        />
       ) : !axis ? (
-        <p className="rounded-xl bg-muted/30 px-4 py-3.5 text-sm text-muted-foreground dark:bg-muted/20">Nenhuma fase, tarefa ou marco tem data planejada. O cronograma aparece quando houver datas.</p>
+        <SectionEmpty
+          icon={CalendarRange}
+          tone="blue"
+          title="Sem datas planejadas"
+          description="Nenhuma fase, tarefa ou marco tem data. O cronograma aparece quando houver planejamento."
+        />
       ) : (
         <div className="overflow-x-auto">
           <div className="min-w-[640px]">
@@ -703,7 +717,13 @@ function HistoryCard({ history, onRetry }: { history: History; onRetry: () => vo
           {filters}
           <div key={filter} className="motion-fade min-h-0 flex-1">
             {visible.length === 0 ? (
-              <p className="rounded-xl bg-muted/30 px-3.5 py-3 text-xs text-muted-foreground dark:bg-muted/20">Nenhum registro neste filtro.</p>
+              <SectionEmpty
+                compact
+                icon={HistoryIcon}
+                tone="amber"
+                title="Nenhum registro neste filtro"
+                description="Escolha outra situação ou aguarde novas reprogramações."
+              />
             ) : (
               <ScheduleHistoryList items={visible} comfortable />
             )}
@@ -731,9 +751,12 @@ function PendingCard({ history, pending }: { history: History; pending: ListSche
       ) : history.status === "error" ? (
         <p role="alert" className="text-xs text-muted-foreground">Não foi possível consultar as solicitações.</p>
       ) : pending.length === 0 ? (
-        <div className="flex flex-1 items-center rounded-xl bg-muted/30 px-4 py-8 dark:bg-muted/20">
-          <p className="text-sm text-muted-foreground">Nenhuma solicitação aguardando análise.</p>
-        </div>
+        <SectionEmpty
+          icon={Hourglass}
+          tone="amber"
+          title="Nenhuma solicitação pendente"
+          description="Quando houver propostas de reprogramação aguardando análise, elas aparecem aqui sem alterar o prazo vigente."
+        />
       ) : (
         <ScheduleHistoryList items={pending} comfortable />
       )}

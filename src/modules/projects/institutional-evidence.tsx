@@ -32,7 +32,7 @@ import {
 } from "./evidence-kinds";
 import { stamp, useAction, type Overview } from "./institutional-shared";
 import { DrawerCard, DrawerCount, DrawerEmpty, DrawerNav } from "./overview-detail-drawer";
-import { SectionCard } from "./overview-panel";
+import { SectionCard, SectionEmpty } from "./overview-panel";
 
 /** Tom visual por tipo de evidência (ícone e badge). */
 const KIND_TONE: Record<string, string> = {
@@ -454,7 +454,12 @@ export function EvidencesAndTickets({
             {ticketsCard}
           </div>
           {evidences.length === 0 ? (
-            <p className="text-xs text-muted-foreground">Nenhuma evidência registrada no projeto.</p>
+            <SectionEmpty
+              icon={FileText}
+              tone="blue"
+              title="Nenhuma evidência registrada"
+              description="Documentos, atas e demais evidências do projeto aparecem aqui após o primeiro registro."
+            />
           ) : (
             <div className="flex flex-col gap-3">
               <p data-cut-unit className="text-label font-semibold tracking-[0.06em] text-muted-foreground uppercase">
