@@ -163,14 +163,21 @@ export function DrawerNav({
               aria-current={selected ? "true" : undefined}
               onClick={() => onSelect(id)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2 py-1.5 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-                selected ? "border-primary/30 bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+                "inline-flex items-center gap-1.5 rounded-full border px-2 py-1.5 text-xs font-medium transition-[color,background-color,border-color] duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                selected
+                  ? "border-primary/30 bg-primary/10 text-primary"
+                  : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground",
               )}
             >
               <Icon className="size-3.5 shrink-0" aria-hidden="true" />
               {showLabel ? text : <span className="sr-only">{text}</span>}
               {count !== undefined ? (
-                <span className={cn("rounded-full px-1.5 py-px text-label font-semibold", selected ? "bg-primary/15" : "bg-muted text-foreground/80")}>
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-px text-label font-semibold transition-colors duration-200 ease-out motion-reduce:transition-none",
+                    selected ? "bg-primary/15" : "bg-muted text-foreground/80",
+                  )}
+                >
                   {count}
                 </span>
               ) : null}

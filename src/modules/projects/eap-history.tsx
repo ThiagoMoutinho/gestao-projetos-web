@@ -171,7 +171,11 @@ export function EapHistory({
           ]}
         />
       ) : null}
-      <ol className="flex flex-col" aria-label="Histórico de alterações, do mais recente para o mais antigo">
+      <ol
+        key={active}
+        className="motion-fade flex flex-col"
+        aria-label="Histórico de alterações, do mais recente para o mais antigo"
+      >
         {visible.map((entry, index) => (
           <HistoryRow key={entry.id} entry={entry} last={index === visible.length - 1} />
         ))}
