@@ -1,4 +1,5 @@
 import type { ListEapAudit200DataItem } from "@/lib/api/generated/model/listEapAudit200DataItem";
+import type { ListEapAudit200DataItemDetailsFieldChangesItem } from "@/lib/api/generated/model/listEapAudit200DataItemDetailsFieldChangesItem";
 import type { ListEapAudit200DataItemDetailsKind } from "@/lib/api/generated/model/listEapAudit200DataItemDetailsKind";
 
 export type HistoryTone =
@@ -30,6 +31,9 @@ export const HISTORY_GROUP_LABELS: Record<HistoryGroup, string> = {
 
 export type HistoryNote = { label: string; text: string };
 
+/** Mesmo contrato tipado gerado pelo Orval (`details.fieldChanges`). */
+export type HistoryFieldChange = ListEapAudit200DataItemDetailsFieldChangesItem;
+
 export type HistoryEntry = {
   id: string;
   kindLabel: string;
@@ -39,6 +43,7 @@ export type HistoryEntry = {
   actor: string;
   createdAt: string;
   transition: { from: string; to: string } | null;
+  fieldChanges: HistoryFieldChange[];
   notes: HistoryNote[];
   cause: string | null;
   related: HistoryEntry[];
@@ -123,8 +128,13 @@ function openDurationText(minutes: number) {
   return `${dayText} e ${rest === 1 ? "1 hora" : `${rest} horas`}`;
 }
 
+function structureTitle(changes: HistoryFieldChange[]) {
+  if (changes.length === 1) return `${changes[0].label} alterado.`;
+  return `${changes.length} campos alterados.`;
+}
+
 function title(item: ListEapAudit200DataItem) {
-  const { kind, fromPercent, toPercent } = item.details;
+  const { kind, fromPercent, toPercent, fieldChanges } = item.details;
   if (kind === "COMPLETION") {
     return "Tarefa concluída com as datas reais confirmadas.";
   }
@@ -132,6 +142,10 @@ function title(item: ListEapAudit200DataItem) {
     return fromPercent !== null && fromPercent !== toPercent
       ? `Andamento alterado de ${percentText(fromPercent)} para ${percentText(toPercent)}.`
       : `Andamento registrado em ${percentText(toPercent)}.`;
+  }
+  // UPDATE com fieldChanges: título curto; de → para só no expand.
+  if (kind === "UPDATE" && fieldChanges && fieldChanges.length > 0) {
+    return structureTitle(fieldChanges);
   }
   return LEGACY_TITLES[kind] ?? item.summary;
 }
@@ -158,6 +172,27 @@ function notes(item: ListEapAudit200DataItem, format: Formatters): HistoryNote[]
   return list;
 }
 
+type HistoryDetails = Pick<HistoryEntry, "fieldChanges" | "notes" | "cause" | "related">;
+
+/** Há conteúdo para expandir (sem abrir painel vazio). */
+export function historyEntryHasDetails(entry: HistoryDetails) {
+  return entry.fieldChanges.length > 0 || entry.notes.length > 0 || Boolean(entry.cause) || entry.related.length > 0;
+}
+
+/** Rótulo curto do gatilho de detalhes. */
+export function historyDetailsTriggerLabel(entry: HistoryDetails) {
+  const sole =
+    !entry.cause &&
+    entry.related.length === 0 &&
+    ((entry.fieldChanges.length > 0 && entry.notes.length === 0) ||
+      (entry.notes.length === 1 && entry.fieldChanges.length === 0));
+
+  if (!sole) return "Ver detalhes";
+  if (entry.fieldChanges.length === 1) return `Ver ${entry.fieldChanges[0].label.toLowerCase()}`;
+  if (entry.fieldChanges.length > 1) return `Ver ${entry.fieldChanges.length} alterações`;
+  return `Ver ${entry.notes[0].label.toLowerCase()}`;
+}
+
 function present(item: ListEapAudit200DataItem, format: Formatters): HistoryEntry {
   const { kind, fromStatus, toStatus, cause } = item.details;
   return {
@@ -172,6 +207,7 @@ function present(item: ListEapAudit200DataItem, format: Formatters): HistoryEntr
       fromStatus && toStatus && fromStatus !== toStatus
         ? { from: format.statusLabel(fromStatus), to: format.statusLabel(toStatus) }
         : null,
+    fieldChanges: item.details.fieldChanges ?? [],
     notes: notes(item, format),
     cause,
     related: [],

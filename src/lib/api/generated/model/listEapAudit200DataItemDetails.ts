@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { ListEapAudit200DataItemDetailsActualDatesItem } from './listEapAudit200DataItemDetailsActualDatesItem.ts';
+import type { ListEapAudit200DataItemDetailsFieldChangesItem } from './listEapAudit200DataItemDetailsFieldChangesItem.ts';
 import type { ListEapAudit200DataItemDetailsKind } from './listEapAudit200DataItemDetailsKind.ts';
 
 export type ListEapAudit200DataItemDetails = {
@@ -50,5 +51,6 @@ export type ListEapAudit200DataItemDetails = {
   /** @nullable */
   toOwnerName: string | null;
   actualDates: ListEapAudit200DataItemDetailsActualDatesItem[];
+  fieldChanges: ListEapAudit200DataItemDetailsFieldChangesItem[];
   correction: boolean;
 };

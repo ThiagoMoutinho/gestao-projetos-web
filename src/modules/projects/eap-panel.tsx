@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Ban, CalendarIcon, Check, ChevronRight, Clock, Info, Lock, Plus, RotateCcw } from "lucide-react";
+import { AlertTriangle, Ban, Check, ChevronRight, Info, Lock, Plus, RotateCcw } from "lucide-react";
 import { Suspense, use, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { FieldError, useFieldErrors } from "@/components/field-error";
@@ -52,7 +52,7 @@ import { MilestoneFlow } from "./eap-milestone-flow";
 import { MilestoneHomologation } from "./eap-milestone-homologation";
 import { forgetImpediment, impedimentRequest, type ImpedimentState } from "./eap-impediment-cache";
 import { cancelTone, impedimentTone } from "./eap-tones";
-import { basisToPercent, formatBasis, phaseProgress, progressLabel } from "./eap-progress";
+import { basisToPercent, formatBasis, phaseProgress, progressLabel, vigenteText } from "./eap-progress";
 import { Reveal } from "./eap-reveal";
 import { EapStatusBadge, milestoneStatusKind, phaseStatusKind, taskStatusKind, type EapStatusKind } from "./eap-status-badge";
 import { EapContextStrip, EapSection } from "./eap-ui";
@@ -1249,6 +1249,10 @@ function MilestoneEditor({
           ) : (
             <EditLocked label="Apresentador do marco" value={milestone.presenterName ?? "Não designado"} />
           )}
+          <EditLocked
+            label={milestone.type === "HOMOLOGACAO" ? "Data prevista da homologação" : "Data prevista"}
+            value={vigenteText(milestone.dates) ?? "Não informado"}
+          />
           <EditLocked label="Tipo do marco" value={milestone.typeLabel} />
         </div>
       </EditSection>
@@ -1509,41 +1513,6 @@ function EvidenceList({ request, emptyWarning }: { request: Promise<EvidenceStat
 const compactButtonClass = "h-9 gap-1.5 rounded-[9px] px-3 text-[13px]";
 const emptyInlineClass = "flex min-h-11 items-center rounded-[7px] border border-dashed border-input bg-muted/50 px-2.5 text-xs text-muted-foreground";
 
-function FoldBlock({
-  title,
-  icon: Icon,
-  children,
-}: {
-  title: string;
-  icon: typeof CalendarIcon;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const [seen, setSeen] = useState(false);
-  return (
-    <section className="mt-3 shrink-0 rounded-[9px] border border-border bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-      <button
-        type="button"
-        aria-expanded={open}
-        className="flex min-h-12 w-full items-center justify-between px-[15px] text-xs font-semibold text-foreground"
-        onClick={() => {
-          setSeen(true);
-          setOpen(!open);
-        }}
-      >
-        <span className="flex items-center gap-2">
-          <Icon className="size-4" aria-hidden="true" />
-          {title}
-        </span>
-        <ChevronRight className={`size-[15px] text-muted-foreground transition-transform duration-300 ease-out motion-reduce:transition-none ${open ? "-rotate-90" : "rotate-90"}`} aria-hidden="true" />
-      </button>
-      <Reveal open={open} bleed={false}>
-        {seen ? <div className="border-t border-border/60 px-[15px] pt-[15px] pb-[15px]">{children}</div> : null}
-      </Reveal>
-    </section>
-  );
-}
-
 function HistoryNote({
   projectId,
   entityType,
@@ -1556,9 +1525,9 @@ function HistoryNote({
   refreshKey: string;
 }) {
   return (
-    <FoldBlock title="Histórico de alterações" icon={Clock}>
+    <EditSection title="Histórico de alterações" subtitle="Registro das mudanças deste item">
       <EapHistory projectId={projectId} entityType={entityType} entityId={entityId} refreshKey={refreshKey} />
-    </FoldBlock>
+    </EditSection>
   );
 }
 

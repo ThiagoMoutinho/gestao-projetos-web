@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, Ban, ChevronDown } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { SkeletonList } from "@/components/ui/skeleton-list";
@@ -11,7 +11,15 @@ import type { ListEapAuditEntityType } from "@/lib/api/generated/model/listEapAu
 import { cn } from "@/lib/utils";
 
 import { formatCivilDate } from "./eap-date-field";
-import { HISTORY_GROUP_LABELS, presentHistory, type HistoryEntry, type HistoryGroup, type HistoryTone } from "./eap-history-entries";
+import {
+  HISTORY_GROUP_LABELS,
+  historyDetailsTriggerLabel,
+  historyEntryHasDetails,
+  presentHistory,
+  type HistoryEntry,
+  type HistoryGroup,
+  type HistoryTone,
+} from "./eap-history-entries";
 import { civilDateInput } from "./eap-present";
 import { recordedDate, recordedStatusLabel } from "./project-records";
 
@@ -117,20 +125,20 @@ export function EapHistory({
         </div>
       ) : null}
       <ul className="flex flex-col gap-3.5">
-      {visible.map((entry) => (
-        <li key={entry.id} className="grid grid-cols-[10px_minmax(0,1fr)] gap-[9px]">
-          <span className={cn("mt-1 size-[7px] rounded-full", TONE[entry.tone].dot)} />
-          <HistoryItem entry={entry} />
-        </li>
-      ))}
+        {visible.map((entry) => (
+          <li key={entry.id} className="grid grid-cols-[10px_minmax(0,1fr)] gap-[9px]">
+            <span className={cn("mt-1 size-[7px] rounded-full", TONE[entry.tone].dot)} />
+            <HistoryItem entry={entry} />
+          </li>
+        ))}
       </ul>
     </div>
   );
 }
 
 function HistoryItem({ entry }: { entry: HistoryEntry }) {
-  const expandable = Boolean(entry.notes.length > 0 || entry.cause || entry.related.length > 0);
-  const onlyNote = entry.notes.length === 1 && !entry.cause && entry.related.length === 0 ? entry.notes[0] : null;
+  const expandable = historyEntryHasDetails(entry);
+  const trigger = historyDetailsTriggerLabel(entry);
 
   return (
     <Collapsible className="min-w-0">
@@ -147,35 +155,55 @@ function HistoryItem({ entry }: { entry: HistoryEntry }) {
       </p>
       {entry.transition ? (
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Situação: {entry.transition.from} → {entry.transition.to}
+          {entry.transition.from} → {entry.transition.to}
         </p>
       ) : null}
       {expandable ? (
         <>
-          <CollapsibleTrigger className="group mt-1 inline-flex items-center gap-0.5 rounded-[4px] text-xs font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none">
-            {onlyNote ? `Ver ${onlyNote.label.toLowerCase()}` : "Ver detalhes"}
+          <CollapsibleTrigger
+            className="group mt-1 inline-flex items-center gap-0.5 rounded-[4px] text-xs font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
+            aria-label={`${trigger} do histórico`}
+          >
+            {trigger}
             <ChevronDown className="size-3 transition-transform group-data-[panel-open]:rotate-180" aria-hidden="true" />
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <div className="mt-1.5 flex flex-col gap-1.5 border-l-2 border-border pl-2">
+            <div className="mt-1.5 flex flex-col gap-2 border-l-2 border-border pl-2.5">
+              {entry.fieldChanges.map((change) => (
+                <HistoryDetail key={change.field} label={change.label}>
+                  <span className="text-muted-foreground">{change.previous}</span>
+                  <span className="mx-1 text-muted-foreground" aria-hidden="true">
+                    →
+                  </span>
+                  {change.next}
+                </HistoryDetail>
+              ))}
               {entry.notes.map((note) => (
-                <div key={note.label}>
-                  <p className="text-xs font-semibold text-foreground/80">{note.label}</p>
-                  <p className="text-xs leading-snug break-words whitespace-pre-wrap text-foreground">{note.text}</p>
-                </div>
+                <HistoryDetail key={note.label} label={note.label}>
+                  <span className="whitespace-pre-wrap">{note.text}</span>
+                </HistoryDetail>
               ))}
               {entry.cause ? <p className="text-xs text-muted-foreground">Motivo: {entry.cause}</p> : null}
               {entry.related.map((related) => (
-                <div key={related.id} className="text-xs text-muted-foreground">
+                <p key={related.id} className="text-xs text-muted-foreground">
                   <span className="font-semibold text-foreground/80">{related.kindLabel}:</span> {related.title}
                   {related.transition ? ` (${related.transition.from} → ${related.transition.to})` : null}
-                </div>
+                </p>
               ))}
             </div>
           </CollapsibleContent>
         </>
       ) : null}
     </Collapsible>
+  );
+}
+
+function HistoryDetail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-xs font-semibold text-foreground/80">{label}</p>
+      <p className="text-xs leading-snug break-words text-foreground">{children}</p>
+    </div>
   );
 }
 

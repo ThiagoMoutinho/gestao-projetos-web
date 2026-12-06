@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import type { ListEapAudit200DataItem } from "@/lib/api/generated/model/listEapAudit200DataItem";
 
-import { presentHistory } from "./eap-history-entries.ts";
+import { historyDetailsTriggerLabel, historyEntryHasDetails, presentHistory } from "./eap-history-entries.ts";
 
 const format = { statusLabel: (status: string) => `<${status}>`, date: (value: string) => value };
 
@@ -40,6 +40,7 @@ function item(id: string, createdAt: string, details: Partial<ListEapAudit200Dat
       fromOwnerName: null,
       toOwnerName: null,
       actualDates: [],
+      fieldChanges: [],
       correction: false,
       ...details,
     },
@@ -89,6 +90,64 @@ describe("Histórico de alterações", () => {
     assert.equal(changed.title, "Andamento alterado de 25% para 50%.");
     assert.equal(legacy.title, "Andamento registrado em 40%.");
     assert.deepEqual(legacy.notes, []);
+  });
+
+  it("expõe fieldChanges estruturais e mantém eventos legados sem o array", () => {
+    const [structured, multi, legacy] = presentHistory(
+      [
+        item(
+          "s",
+          "2026-10-21T12:00:00.000Z",
+          {
+            kind: "UPDATE",
+            fieldChanges: [
+              {
+                field: "name",
+                label: "Nome",
+                previous: '"Fase de entrega"',
+                next: '"analise técnica"',
+              },
+            ],
+          },
+          "Nome da fase alterado.",
+        ),
+        item(
+          "m",
+          "2026-10-21T11:00:00.000Z",
+          {
+            kind: "UPDATE",
+            fieldChanges: [
+              { field: "title", label: "Título", previous: '"Tarefa 1"', next: '"Tarefa 1 revisada"' },
+              { field: "weight", label: "Peso", previous: "1", next: "3" },
+              { field: "priority", label: "Prioridade", previous: "Normal", next: "Alta" },
+            ],
+          },
+          'Tarefa atualizada: título de "Tarefa 1" para "Tarefa 1 revisada"; peso de 1 para 3; prioridade de Normal para Alta.',
+        ),
+        item("l", "2026-10-20T10:00:00.000Z", { kind: "UPDATE" }, 'Fase "Antiga" atualizada.'),
+      ],
+      format,
+    );
+    assert.equal(structured.title, "Nome alterado.");
+    assert.equal(structured.actor, "PMO Um");
+    assert.equal(structured.kindLabel, "Alteração");
+    assert.deepEqual(structured.fieldChanges, [
+      {
+        field: "name",
+        label: "Nome",
+        previous: '"Fase de entrega"',
+        next: '"analise técnica"',
+      },
+    ]);
+    assert.equal(historyEntryHasDetails(structured), true);
+    assert.equal(historyDetailsTriggerLabel(structured), "Ver nome");
+    assert.equal(multi.title, "3 campos alterados.");
+    assert.equal(multi.fieldChanges.length, 3);
+    assert.equal(historyEntryHasDetails(multi), true);
+    assert.equal(historyDetailsTriggerLabel(multi), "Ver 3 alterações");
+    assert.equal(legacy.title, 'Fase "Antiga" atualizada.');
+    assert.deepEqual(legacy.fieldChanges, []);
+    assert.equal(historyEntryHasDetails(legacy), false);
   });
 
   it("separa registro, atualização e resolução do impedimento com motivo, resolução e tempo em aberto", () => {
