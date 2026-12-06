@@ -1525,7 +1525,7 @@ function HistoryNote({
   refreshKey: string;
 }) {
   return (
-    <EditSection title="Histórico de alterações" subtitle="Registro das mudanças deste item">
+    <EditSection title="Histórico de alterações" subtitle="Do mais recente para o mais antigo">
       <EapHistory projectId={projectId} entityType={entityType} entityId={entityId} refreshKey={refreshKey} />
     </EditSection>
   );

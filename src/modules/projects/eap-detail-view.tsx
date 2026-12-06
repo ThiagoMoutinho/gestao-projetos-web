@@ -425,7 +425,7 @@ function PhaseDetail({
           </div>
         ) : null}
       </Section>
-      <Section label="Histórico de alterações">
+      <Section label="Histórico de alterações" subtitle="Do mais recente para o mais antigo">
         <EapHistory projectId={projectId} entityType="PHASE" entityId={phase.id} refreshKey={detailKey(phase)} />
       </Section>
     </div>
@@ -705,7 +705,7 @@ function TaskDetail({
           }}
         />
       </Section>
-      <Section label="Histórico de alterações">
+      <Section label="Histórico de alterações" subtitle="Do mais recente para o mais antigo">
         <EapHistory projectId={projectId} entityType="TASK" entityId={task.id} refreshKey={detailKey(task)} />
       </Section>
     </div>
@@ -1002,7 +1002,7 @@ function MilestoneDetail({
           }}
         />
       </Section>
-      <Section label={homologation ? "Histórico de homologação" : "Histórico de entrega e aceite"}>
+      <Section label="Histórico de alterações" subtitle="Do mais recente para o mais antigo">
         <EapHistory projectId={projectId} entityType="MILESTONE" entityId={milestone.id} refreshKey={`${historyRevision}:${detailKey(milestone)}`} />
       </Section>
     </div>

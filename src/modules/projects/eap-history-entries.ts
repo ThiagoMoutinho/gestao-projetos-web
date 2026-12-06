@@ -20,14 +20,25 @@ export type HistoryTone =
 /** Agrupamento usado nos filtros do histórico. */
 export type HistoryGroup = "schedule" | "execution" | "homologation" | "impediment" | "evidence" | "other";
 
+/** Rótulos curtos da barra de filtro (mesmo padrão da Linha do tempo da Visão Geral). */
 export const HISTORY_GROUP_LABELS: Record<HistoryGroup, string> = {
   schedule: "Prazos",
   execution: "Execução",
-  homologation: "Entrega e homologação",
+  homologation: "Entregas",
   impediment: "Impedimentos",
   evidence: "Evidências",
   other: "Outros",
 };
+
+/** Ordem fixa das pílulas, como na Linha do tempo. */
+export const HISTORY_GROUP_ORDER: HistoryGroup[] = [
+  "schedule",
+  "execution",
+  "homologation",
+  "impediment",
+  "evidence",
+  "other",
+];
 
 export type HistoryNote = { label: string; text: string };
 

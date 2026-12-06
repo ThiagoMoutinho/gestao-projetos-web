@@ -127,32 +127,56 @@ export function DrawerNav({
   onSelect,
   label,
   wrapperRef,
+  layout = "sheet",
 }: {
   items: DrawerNavItem[];
   active: string;
   onSelect: (id: string) => void;
   label: string;
   wrapperRef?: React.Ref<HTMLDivElement>;
+  /**
+   * `sheet`: sticky no topo da área rolável do OverviewDetailDrawer (Linha do tempo).
+   * `inline`: mesmo visual das pílulas, sem sticky/bleed — uso embutido (histórico da EAP).
+   */
+  layout?: "sheet" | "inline";
 }) {
   return (
-    <div ref={wrapperRef} className="sticky -top-5 z-20 -mx-6 -mt-5 border-b border-border/80 bg-card px-6 py-2.5 dark:border-border">
+    <div
+      ref={wrapperRef}
+      className={cn(
+        layout === "sheet"
+          ? "sticky -top-5 z-20 -mx-6 -mt-5 border-b border-border/80 bg-card px-6 py-2.5 dark:border-border"
+          : "border-b border-border/80 py-2 dark:border-border",
+      )}
+    >
       <nav aria-label={label} className="flex flex-wrap gap-1">
-        {items.map(({ id, label: text, icon: Icon, count }) => (
-          <button
-            key={id}
-            type="button"
-            aria-current={active === id ? "true" : undefined}
-            onClick={() => onSelect(id)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2 py-1.5 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-              active === id ? "border-primary/30 bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground",
-            )}
-          >
-            <Icon className="size-3.5" aria-hidden="true" />
-            {text}
-            {count !== undefined ? <span className={cn("rounded-full px-1.5 py-px text-label font-semibold", active === id ? "bg-primary/15" : "bg-muted text-foreground/80")}>{count}</span> : null}
-          </button>
-        ))}
+        {items.map(({ id, label: text, icon: Icon, count }) => {
+          const selected = active === id;
+          /** Painel estreito da EAP: rótulo só no ativo; demais ficam ícone + contagem (sem scroll). */
+          const showLabel = layout === "sheet" || selected;
+          return (
+            <button
+              key={id}
+              type="button"
+              title={text}
+              aria-label={count !== undefined ? `${text} (${count})` : text}
+              aria-current={selected ? "true" : undefined}
+              onClick={() => onSelect(id)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-2 py-1.5 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                selected ? "border-primary/30 bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+              )}
+            >
+              <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+              {showLabel ? text : <span className="sr-only">{text}</span>}
+              {count !== undefined ? (
+                <span className={cn("rounded-full px-1.5 py-px text-label font-semibold", selected ? "bg-primary/15" : "bg-muted text-foreground/80")}>
+                  {count}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
       </nav>
     </div>
   );

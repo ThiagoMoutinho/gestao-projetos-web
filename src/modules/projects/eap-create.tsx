@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { AlertTriangle, CalendarIcon, Check, ChevronRight, Clock, Flag, Plus, X } from "lucide-react";
+import { AlertTriangle, CalendarIcon, Check, Flag, Plus, X } from "lucide-react";
 import { ptBR } from "react-day-picker/locale";
 
 import { FieldError, useFieldErrors } from "@/components/field-error";
@@ -693,42 +693,13 @@ function EvidenceSection({ warning }: { warning?: string }) {
   );
 }
 
-function FoldBlock({
-  title,
-  icon: Icon,
-  children,
-}: {
-  title: string;
-  icon: typeof CalendarIcon;
-  children: ReactNode;
-}) {
-  const [shown, setShown] = useState(false);
-  return (
-    <section className="mt-3 shrink-0 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-border dark:shadow-none">
-      <button
-        type="button"
-        className="flex min-h-14 w-full items-center justify-between bg-muted/30 px-5 text-[13px] font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
-        onClick={() => setShown((current) => !current)}
-        aria-expanded={shown}
-      >
-        <span className="flex items-center gap-2">
-          <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-          {title}
-        </span>
-        <ChevronRight className={`size-[15px] text-muted-foreground transition-transform duration-300 ease-out motion-reduce:transition-none ${shown ? "rotate-90" : ""}`} aria-hidden="true" />
-      </button>
-      <Reveal open={shown} bleed={false}>
-        <div className="border-t border-border/60 px-5 py-5 dark:border-border">{children}</div>
-      </Reveal>
-    </section>
-  );
-}
-
 function HistorySection() {
   return (
-    <FoldBlock title="Histórico de alterações" icon={Clock}>
-      <p className="text-xs leading-relaxed text-muted-foreground">O histórico começa quando o item é criado. Depois disso, cada alteração fica registrada com autor e data.</p>
-    </FoldBlock>
+    <EapSection title="Histórico de alterações" subtitle="Do mais recente para o mais antigo">
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        O histórico começa quando o item é criado. Depois disso, cada alteração fica registrada com autor e data.
+      </p>
+    </EapSection>
   );
 }
 

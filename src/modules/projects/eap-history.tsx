@@ -1,6 +1,17 @@
 "use client";
 
-import { AlertTriangle, Ban, ChevronDown } from "lucide-react";
+import {
+  Ban,
+  CalendarClock,
+  ChevronDown,
+  CircleDot,
+  ClipboardList,
+  FileText,
+  History,
+  PackageCheck,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -13,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { formatCivilDate } from "./eap-date-field";
 import {
   HISTORY_GROUP_LABELS,
+  HISTORY_GROUP_ORDER,
   historyDetailsTriggerLabel,
   historyEntryHasDetails,
   presentHistory,
@@ -21,6 +33,7 @@ import {
   type HistoryTone,
 } from "./eap-history-entries";
 import { civilDateInput } from "./eap-present";
+import { DrawerNav } from "./overview-detail-drawer";
 import { recordedDate, recordedStatusLabel } from "./project-records";
 
 type HistoryState =
@@ -28,21 +41,58 @@ type HistoryState =
   | { status: "ready"; entries: HistoryEntry[] }
   | { status: "error"; message: string };
 
-const TONE: Record<HistoryTone, { dot: string; badge: string }> = {
-  cancel: { dot: "bg-muted-foreground ring-4 ring-muted", badge: "bg-muted text-muted-foreground" },
-  reactivate: { dot: "bg-primary ring-4 ring-primary/10", badge: "bg-primary/10 text-primary" },
-  progress: { dot: "bg-primary ring-4 ring-primary/10", badge: "bg-primary/10 text-primary" },
-  delivery: { dot: "bg-status-validation ring-4 ring-status-validation/30", badge: "bg-status-validation-soft text-status-validation-ink" },
-  accept: { dot: "bg-success ring-4 ring-success/15", badge: "bg-success/15 text-success-foreground" },
-  adjustments: { dot: "bg-status-adjust ring-4 ring-status-adjust/30", badge: "bg-status-adjust-soft text-status-adjust-ink" },
-  reject: { dot: "bg-destructive ring-4 ring-destructive/10", badge: "bg-status-critical-soft text-status-critical-ink" },
-  automatic: { dot: "bg-muted-foreground/60 ring-4 ring-muted", badge: "bg-muted text-muted-foreground" },
-  evidence: { dot: "bg-status-validation ring-4 ring-status-validation/30", badge: "bg-status-validation-soft text-status-validation-ink" },
-  impediment: { dot: "bg-warning ring-4 ring-warning/20", badge: "bg-warning/20 text-warning-foreground" },
-  reschedule: { dot: "bg-primary ring-4 ring-primary/25", badge: "bg-primary/10 text-primary" },
-  dates: { dot: "bg-primary ring-4 ring-primary/25", badge: "bg-primary/10 text-primary" },
-  neutral: { dot: "bg-primary ring-4 ring-primary/10", badge: "bg-muted text-muted-foreground" },
+/** Marcador circular (mesmo idioma visual da Linha do tempo). */
+const MARK: Record<HistoryTone, string> = {
+  cancel: "bg-muted text-muted-foreground ring-border",
+  reactivate: "bg-primary/10 text-primary ring-primary/25",
+  progress: "bg-primary/10 text-primary ring-primary/25",
+  delivery: "bg-status-validation-soft text-status-validation-ink ring-status-validation/30",
+  accept: "bg-success/15 text-success-foreground ring-success/30",
+  adjustments: "bg-status-adjust-soft text-status-adjust-ink ring-status-adjust/30",
+  reject: "bg-status-critical-soft text-status-critical-ink ring-destructive/25",
+  automatic: "bg-muted text-muted-foreground ring-border",
+  evidence: "bg-status-validation-soft text-status-validation-ink ring-status-validation/30",
+  impediment: "bg-warning/20 text-warning-foreground ring-warning/35",
+  reschedule: "bg-primary/10 text-primary ring-primary/25",
+  dates: "bg-primary/10 text-primary ring-primary/25",
+  neutral: "bg-muted text-muted-foreground ring-border",
 };
+
+const PILL: Record<HistoryTone, string> = {
+  cancel: "bg-muted text-muted-foreground",
+  reactivate: "bg-primary/10 text-primary",
+  progress: "bg-primary/10 text-primary",
+  delivery: "bg-status-validation-soft text-status-validation-ink",
+  accept: "bg-success/15 text-success-foreground",
+  adjustments: "bg-status-adjust-soft text-status-adjust-ink",
+  reject: "bg-status-critical-soft text-status-critical-ink",
+  automatic: "bg-muted text-muted-foreground",
+  evidence: "bg-status-validation-soft text-status-validation-ink",
+  impediment: "bg-warning/20 text-warning-foreground",
+  reschedule: "bg-primary/10 text-primary",
+  dates: "bg-primary/10 text-primary",
+  neutral: "bg-muted text-muted-foreground",
+};
+
+const GROUP_ICON: Record<HistoryGroup, LucideIcon> = {
+  schedule: CalendarClock,
+  execution: ClipboardList,
+  homologation: PackageCheck,
+  impediment: TriangleAlert,
+  evidence: FileText,
+  other: CircleDot,
+};
+
+function groupCounts(entries: HistoryEntry[]) {
+  const counts = new Map<HistoryGroup, number>();
+  for (const entry of entries) {
+    counts.set(entry.group, (counts.get(entry.group) ?? 0) + 1);
+  }
+  return HISTORY_GROUP_ORDER.filter((group) => counts.has(group)).map((group) => ({
+    key: group,
+    count: counts.get(group) ?? 0,
+  }));
+}
 
 export function EapHistory({
   projectId,
@@ -89,112 +139,112 @@ export function EapHistory({
   }, [projectId, entityType, entityId, refreshKey]);
 
   if (state.status === "loading") {
-    return <SkeletonList rows={3} label="Consultando histórico" rowClassName="h-[34px]" />;
+    return <SkeletonList rows={3} label="Consultando histórico" rowClassName="h-10" />;
   }
   if (state.status === "error") {
-    return <p className={emptyInline}>{state.message}</p>;
+    return <p role="alert" className="text-xs text-muted-foreground">{state.message}</p>;
   }
   if (state.entries.length === 0) {
-    return <p className={emptyInline}>Nenhuma alteração registrada para este item.</p>;
+    return <p className="text-xs text-muted-foreground">Nenhuma alteração registrada para este item.</p>;
   }
 
-  const groups = [...new Set(state.entries.map((entry) => entry.group))];
-  const active = filter !== "all" && groups.includes(filter) ? filter : "all";
+  const counts = groupCounts(state.entries);
+  const active = filter !== "all" && counts.some((item) => item.key === filter) ? filter : "all";
   const visible = active === "all" ? state.entries : state.entries.filter((entry) => entry.group === active);
 
   return (
-    <div className="motion-fade flex flex-col gap-3">
-      {groups.length > 1 ? (
-        <div role="group" aria-label="Filtrar histórico por tipo de evento" className="flex flex-wrap gap-1.5">
-          {(["all", ...groups] as const).map((group) => (
-            <button
-              key={group}
-              type="button"
-              aria-pressed={active === group}
-              className={cn(
-                "h-7 rounded-full border px-2.5 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none",
-                active === group
-                  ? "border-primary/50 bg-primary/10 text-primary underline underline-offset-4"
-                  : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-primary",
-              )}
-              onClick={() => setFilter(group)}
-            >
-              {group === "all" ? "Todos" : HISTORY_GROUP_LABELS[group]}
-            </button>
-          ))}
-        </div>
+    <div className="motion-fade flex flex-col gap-5">
+      {counts.length > 1 ? (
+        <DrawerNav
+          layout="inline"
+          label="Filtrar histórico por tipo de evento"
+          active={active}
+          onSelect={(id) => setFilter(id as HistoryGroup | "all")}
+          items={[
+            { id: "all", label: "Todos", icon: History, count: state.entries.length },
+            ...counts.map(({ key, count }) => ({
+              id: key,
+              label: HISTORY_GROUP_LABELS[key],
+              icon: GROUP_ICON[key],
+              count,
+            })),
+          ]}
+        />
       ) : null}
-      <ul className="flex flex-col gap-3.5">
-        {visible.map((entry) => (
-          <li key={entry.id} className="grid grid-cols-[10px_minmax(0,1fr)] gap-[9px]">
-            <span className={cn("mt-1 size-[7px] rounded-full", TONE[entry.tone].dot)} />
-            <HistoryItem entry={entry} />
-          </li>
+      <ol className="flex flex-col" aria-label="Histórico de alterações, do mais recente para o mais antigo">
+        {visible.map((entry, index) => (
+          <HistoryRow key={entry.id} entry={entry} last={index === visible.length - 1} />
         ))}
-      </ul>
+      </ol>
     </div>
   );
 }
 
-function HistoryItem({ entry }: { entry: HistoryEntry }) {
+function HistoryRow({ entry, last }: { entry: HistoryEntry; last: boolean }) {
+  const Icon = entry.tone === "cancel" ? Ban : GROUP_ICON[entry.group];
   const expandable = historyEntryHasDetails(entry);
   const trigger = historyDetailsTriggerLabel(entry);
+  const detail = [entry.actor, entry.createdAt].filter(Boolean).join(" · ");
 
   return (
-    <Collapsible className="min-w-0">
-      <div className="flex items-start gap-2">
-        <strong className="min-w-0 flex-1 text-xs leading-snug text-foreground">{entry.title}</strong>
-        <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-semibold", TONE[entry.tone].badge)}>
-          {entry.tone === "cancel" ? <Ban className="size-2.5" aria-hidden="true" /> : null}
-          {entry.tone === "impediment" ? <AlertTriangle className="size-2.5" aria-hidden="true" /> : null}
-          {entry.kindLabel}
-        </span>
-      </div>
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        {entry.actor} · {entry.createdAt}
-      </p>
-      {entry.transition ? (
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {entry.transition.from} → {entry.transition.to}
-        </p>
-      ) : null}
-      {expandable ? (
-        <>
-          <CollapsibleTrigger
-            className="group mt-1 inline-flex items-center gap-0.5 rounded-[4px] text-xs font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
-            aria-label={`${trigger} do histórico`}
-          >
-            {trigger}
-            <ChevronDown className="size-3 transition-transform group-data-[panel-open]:rotate-180" aria-hidden="true" />
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="mt-1.5 flex flex-col gap-2 border-l-2 border-border pl-2.5">
-              {entry.fieldChanges.map((change) => (
-                <HistoryDetail key={change.field} label={change.label}>
-                  <span className="text-muted-foreground">{change.previous}</span>
-                  <span className="mx-1 text-muted-foreground" aria-hidden="true">
-                    →
-                  </span>
-                  {change.next}
-                </HistoryDetail>
-              ))}
-              {entry.notes.map((note) => (
-                <HistoryDetail key={note.label} label={note.label}>
-                  <span className="whitespace-pre-wrap">{note.text}</span>
-                </HistoryDetail>
-              ))}
-              {entry.cause ? <p className="text-xs text-muted-foreground">Motivo: {entry.cause}</p> : null}
-              {entry.related.map((related) => (
-                <p key={related.id} className="text-xs text-muted-foreground">
-                  <span className="font-semibold text-foreground/80">{related.kindLabel}:</span> {related.title}
-                  {related.transition ? ` (${related.transition.from} → ${related.transition.to})` : null}
-                </p>
-              ))}
-            </div>
-          </CollapsibleContent>
-        </>
-      ) : null}
-    </Collapsible>
+    <li className="relative flex items-start gap-3.5 pb-7 last:pb-0">
+      {last ? null : <span className="absolute top-10 bottom-0 left-[17px] w-px bg-border/80" aria-hidden="true" />}
+      <span className={cn("relative z-[1] flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-inset", MARK[entry.tone])} aria-hidden="true">
+        <Icon className="size-4" />
+      </span>
+      <Collapsible className="min-w-0 flex-1">
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1 space-y-1 pt-0.5">
+            <p className="text-sm leading-snug font-semibold break-words text-foreground">{entry.title}</p>
+            {detail ? <p className="text-[13px] leading-relaxed text-muted-foreground">{detail}</p> : null}
+            {entry.transition ? (
+              <p className="text-[13px] leading-relaxed text-muted-foreground">
+                {entry.transition.from} → {entry.transition.to}
+              </p>
+            ) : null}
+            {expandable ? (
+              <>
+                <CollapsibleTrigger
+                  className="group mt-1 inline-flex items-center gap-0.5 rounded-[4px] text-xs font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
+                  aria-label={`${trigger} do histórico`}
+                >
+                  {trigger}
+                  <ChevronDown className="size-3 transition-transform group-data-[panel-open]:rotate-180" aria-hidden="true" />
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <div className="mt-2 flex flex-col gap-2 border-l-2 border-border pl-2.5">
+                    {entry.fieldChanges.map((change) => (
+                      <HistoryDetail key={change.field} label={change.label}>
+                        <span className="text-muted-foreground">{change.previous}</span>
+                        <span className="mx-1 text-muted-foreground" aria-hidden="true">
+                          →
+                        </span>
+                        {change.next}
+                      </HistoryDetail>
+                    ))}
+                    {entry.notes.map((note) => (
+                      <HistoryDetail key={note.label} label={note.label}>
+                        <span className="whitespace-pre-wrap">{note.text}</span>
+                      </HistoryDetail>
+                    ))}
+                    {entry.cause ? <p className="text-xs text-muted-foreground">Motivo: {entry.cause}</p> : null}
+                    {entry.related.map((related) => (
+                      <p key={related.id} className="text-xs text-muted-foreground">
+                        <span className="font-semibold text-foreground/80">{related.kindLabel}:</span> {related.title}
+                        {related.transition ? ` (${related.transition.from} → ${related.transition.to})` : null}
+                      </p>
+                    ))}
+                  </div>
+                </CollapsibleContent>
+              </>
+            ) : null}
+          </div>
+          <span className={cn("inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-medium", PILL[entry.tone])}>
+            {entry.kindLabel}
+          </span>
+        </div>
+      </Collapsible>
+    </li>
   );
 }
 
@@ -206,6 +256,3 @@ function HistoryDetail({ label, children }: { label: string; children: ReactNode
     </div>
   );
 }
-
-const emptyInline =
-  "flex min-h-11 items-center gap-1.5 rounded-[7px] border border-dashed border-input bg-muted/50 px-2.5 text-xs text-muted-foreground";
