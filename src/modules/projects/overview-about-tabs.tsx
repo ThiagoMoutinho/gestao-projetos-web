@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { AboutDrawerContent } from "./about-drawer";
 import { type AboutTab, AboutProjectDialog } from "./about-project-dialog";
@@ -85,9 +86,24 @@ export function AboutTabsCard({ projectId, data, results, onChanged }: { project
         }}
         action={
           canOpenEditor ? (
-            <Button type="button" variant="outline" size="icon" aria-label="Editar: Sobre o projeto" onClick={() => setDialog("sistema")}>
-              <PencilLine aria-hidden="true" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label="Editar: Sobre o projeto"
+                    onClick={() => setDialog("sistema")}
+                  />
+                }
+              >
+                <PencilLine aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="end">
+                Editar
+              </TooltipContent>
+            </Tooltip>
           ) : null
         }
         footer={<AboutTiles data={data} />}

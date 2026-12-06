@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EditDialogBody, EditDialogContent, EditDialogFooter, EditDialogHeader } from "@/components/ui/edit-dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/api/fetcher";
 import type { ListProjectMemberCandidates200DataItem } from "@/lib/api/generated/model/listProjectMemberCandidates200DataItem";
 import {
@@ -104,9 +105,18 @@ export function TeamCard({ projectId, members, canManageFunctions = false }: { p
         }
         action={
           canEdit ? (
-            <Button type="button" variant="outline" size="icon" aria-label="Editar: Equipe" onClick={() => setOpen(true)}>
-              <PencilLine aria-hidden="true" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button type="button" variant="outline" size="icon" aria-label="Editar: Equipe" onClick={() => setOpen(true)} />
+                }
+              >
+                <PencilLine aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="end">
+                Editar
+              </TooltipContent>
+            </Tooltip>
           ) : null
         }
       >

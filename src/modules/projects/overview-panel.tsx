@@ -78,6 +78,7 @@ function SectionCardFrame({
   showToggle = true,
   expandable = false,
   unbounded = false,
+  fit = false,
   extraHeight = 0,
   expanded: controlled,
   onExpandedChange,
@@ -101,6 +102,11 @@ function SectionCardFrame({
   expandable?: boolean;
   /** Sem limite de altura nem corte: o cartão cresce com o conteúdo e cada parte controla a sua própria expansão. */
   unbounded?: boolean;
+  /**
+   * Altura só do conteúdo (sem `min-h-full`). Use em páginas empilhadas (Cronograma), onde o `min-h-full` da Visão Geral
+   * esticaria o cartão e afastaria o rodapé do corpo.
+   */
+  fit?: boolean;
   /** Altura a somar ao limite do cartão (por exemplo, o detalhe de um item aberto no lugar), sem virar "Ver todos". */
   extraHeight?: number;
   /** Controle externo do estado expandido (por exemplo, o lápis que abre a edição já com o cartão expandido). */
@@ -115,7 +121,15 @@ function SectionCardFrame({
    * 480 px). O cartão permanece compacto; o botão de baixo abre o painel em vez de expandir a altura. Só aparece quando o
    * conteúdo passa do limite ou quando `expandable` é verdadeiro.
    */
-  drawer?: { title: string; description: string; content: React.ReactNode; meta?: React.ReactNode; footer?: React.ReactNode };
+  drawer?: {
+    title: string;
+    description: string;
+    content: React.ReactNode;
+    meta?: React.ReactNode;
+    footer?: React.ReactNode;
+    /** Chamada acima do título no Sheet (padrão: Visão geral do projeto). */
+    eyebrow?: string;
+  };
   /** Controle externo do painel (por exemplo, para abri-lo já num item escolhido na lista do cartão). */
   drawerOpen?: boolean;
   onDrawerOpenChange?: (open: boolean) => void;
@@ -180,7 +194,7 @@ function SectionCardFrame({
     <>
     <Card
       ref={card}
-      className={`${OVERVIEW_CARD} ${expanded || unbounded ? "" : WIDGET_MAX_HEIGHT} gap-4 p-5`}
+      className={`${fit ? OVERVIEW_CARD.replace("min-h-full ", "") : OVERVIEW_CARD} ${expanded || unbounded ? "" : WIDGET_MAX_HEIGHT} gap-4 p-5`}
       data-expanded={expanded || undefined}
       style={extraHeight > 0 && !expanded && !unbounded ? { maxHeight: `calc(var(--widget-max) + ${extraHeight}px)` } : undefined}
     >
@@ -245,6 +259,7 @@ function SectionCardFrame({
         description={drawer.description}
         icon={Icon}
         iconClassName={SECTION_TONE[tone]}
+        eyebrow={drawer.eyebrow}
         meta={drawer.meta}
         footer={drawer.footer}
       >

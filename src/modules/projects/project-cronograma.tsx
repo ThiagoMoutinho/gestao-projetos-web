@@ -2,6 +2,7 @@
 
 import {
   ArrowLeft,
+  CalendarDays,
   CalendarRange,
   CheckCircle2,
   CircleHelp,
@@ -10,7 +11,6 @@ import {
   Hourglass,
   Layers,
   Network,
-  PencilLine,
   TriangleAlert,
   XCircle,
   type LucideIcon,
@@ -20,8 +20,8 @@ import { useEffect, useMemo, useState } from "react";
 import { PageLoadError } from "@/components/page-load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getScheduleMonitoring, listScheduleHistory } from "@/lib/api/generated/cronograma/cronograma";
 import type { GetScheduleMonitoring200 } from "@/lib/api/generated/model/getScheduleMonitoring200";
 import type { ListScheduleHistory200 } from "@/lib/api/generated/model/listScheduleHistory200";
@@ -45,19 +45,14 @@ import type { ProjectDetail } from "./eap-present";
 import { EapStatusBadge } from "./eap-status-badge";
 import { baselineDeviation, buildTimeline, consolidateSchedule, daysBetween } from "./planning-panel";
 import { ScheduleHistoryList } from "./planning-overview";
-import { DrawerCard, DrawerCount, DrawerEmpty, DrawerNav, OverviewDetailDrawer } from "./overview-detail-drawer";
-import { OVERVIEW_CARD, SECTION_TONE } from "./overview-panel";
+import { DrawerCard, DrawerCount, DrawerEmpty, DrawerNav } from "./overview-detail-drawer";
+import { SectionCard } from "./overview-panel";
 import { ProjectPlanningDialog } from "./project-planning-dialog";
-import { headlineChange, historyDelta, HISTORY_ENTITY_LABEL, personName } from "./schedule-history";
 import { projectStatusKind, projectStatusLabel } from "./project-status";
-
-/** Mesmo acabamento dos cartões da Visão Geral, com a altura do conteúdo (sem `min-h-full`, que esticava a página). */
-const CARD = `${OVERVIEW_CARD.replace("min-h-full ", "")} gap-4 p-5`;
 
 type Monitoring = { status: "loading" } | { status: "ready"; data: GetScheduleMonitoring200 } | { status: "error" };
 type History = { status: "loading" } | { status: "ready"; data: ListScheduleHistory200 } | { status: "error" };
 
-const dayText = (value: string | null) => (value ? formatCivilDate(civilDay(value) ?? value) : "—");
 const plural = (value: number, one: string, many: string) => `${value} ${Math.abs(value) === 1 ? one : many}`;
 const shortDay = (day: string) => {
   const [, month, date] = day.split("-");
@@ -125,30 +120,30 @@ export function ProjectCronograma({ project, access, onBack, onOpenEap, onSaved 
   const remaining = consolidated.current.end && today ? daysBetween(today, consolidated.current.end) : null;
 
   return (
-    <div className="@container flex flex-col gap-[18px]">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <span className="mb-[9px] block text-[11px] leading-none font-bold tracking-[0.12em] text-primary uppercase">Cronograma do projeto</span>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-2xl leading-[1.25] font-semibold tracking-[-0.025em] text-foreground">{project.name}</h1>
-            {status ? <EapStatusBadge kind={projectStatusKind(status)} label={projectStatusLabel(status)} /> : null}
+    <div className="@container flex flex-col gap-6">
+      {/* Mesmo cabeçalho da Visão Geral / EAP: ícone institucional, título e subtítulo; ações à direita. */}
+      <header className="flex flex-wrap items-center justify-between gap-3 py-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground" aria-hidden="true">
+            <CalendarRange className="size-6" />
           </div>
-          <p className="mt-1.5 text-[11.5px] text-muted-foreground">
-            Planejamento consolidado da EAP · linha de base preservada · alteração de prazo exige justificativa
-          </p>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.025em] text-foreground">Cronograma</h1>
+              {status ? <EapStatusBadge kind={projectStatusKind(status)} label={projectStatusLabel(status)} /> : null}
+            </div>
+            <p className="mt-1 text-[11.5px] leading-snug text-muted-foreground">
+              Planejamento consolidado da EAP · linha de base preservada · alteração de prazo exige justificativa
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={onBack}>
             <ArrowLeft aria-hidden="true" /> Visão Geral
           </Button>
-          <Button type="button" size="sm" variant={canEditDates ? "outline" : "default"} className="gap-1.5" onClick={onOpenEap}>
+          <Button type="button" size="sm" className="gap-1.5" onClick={onOpenEap}>
             <Network aria-hidden="true" /> Abrir na EAP
           </Button>
-          {canEditDates ? (
-            <Button type="button" size="sm" onClick={() => setPlanning(true)}>
-              Definir planejamento
-            </Button>
-          ) : null}
         </div>
       </header>
 
@@ -205,42 +200,12 @@ export function ProjectCronograma({ project, access, onBack, onOpenEap, onSaved 
 
           <PhaseChart rows={rows} axis={axis} loading={!data} onOpenEap={onOpenEap} />
 
-          <div className="grid items-stretch gap-[18px] xl:grid-cols-2">
+          <div className="grid items-stretch gap-6 xl:grid-cols-2">
             <HistoryCard history={history} onRetry={retry} />
             <PendingCard history={history} pending={pending} />
           </div>
         </>
       )}
-    </div>
-  );
-}
-
-/** Cabeçalho dos cartões — mesmo chrome do SectionCard da Visão Geral. */
-function PanelHeader({
-  icon: Icon,
-  tone = "purple",
-  title,
-  subtitle,
-  aside,
-}: {
-  icon: LucideIcon;
-  tone?: keyof typeof SECTION_TONE;
-  title: string;
-  subtitle: string;
-  aside?: React.ReactNode;
-}) {
-  return (
-    <div className="-mx-5 -mt-5 flex shrink-0 items-start justify-between gap-3 rounded-t-xl border-b border-border/60 bg-muted/30 px-5 pt-5 pb-4 dark:border-border">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset", SECTION_TONE[tone])} aria-hidden="true">
-          <Icon className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold text-foreground">{title}</h2>
-          <p className="text-xs leading-snug text-muted-foreground">{subtitle}</p>
-        </div>
-      </div>
-      {aside ? <div className="shrink-0">{aside}</div> : null}
     </div>
   );
 }
@@ -333,21 +298,58 @@ function SummaryCard({
   ];
 
   return (
-    <Card className={cn(CARD, "flex flex-col")}>
-      <PanelHeader
-        icon={CalendarRange}
-        tone="purple"
-        title="Resumo do prazo"
-        subtitle="Planejamento consolidado da EAP"
-        aside={
-          deadline.kind === "badge" ? (
+    <SectionCard
+      fit
+      unbounded
+      icon={CalendarRange}
+      tone="purple"
+      title="Resumo do prazo"
+      subtitle="Planejamento consolidado da EAP"
+      action={
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {deadline.kind === "badge" ? (
             <span title={deadline.badge.hint} className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", DEADLINE_TONE_CLASS[deadline.badge.tone])}>
               {deadline.badge.label}
             </span>
-          ) : null
-        }
-      />
-
+          ) : null}
+          {canDefine ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label={recorded ? "Editar as datas do projeto" : "Definir o planejamento do projeto"}
+                    onClick={onDefine}
+                  />
+                }
+              >
+                <CalendarDays aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="end">
+                {recorded ? "Editar datas" : "Definir planejamento"}
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
+        </div>
+      }
+      footer={
+        <div className="border-t border-border/60 pt-3 text-xs dark:border-border">
+          {pending > 0 ? (
+            <span className="flex items-center gap-1.5 font-medium text-warning-foreground">
+              <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+              {plural(pending, "solicitação aguardando análise", "solicitações aguardando análise")}
+            </span>
+          ) : (
+            <span className="text-muted-foreground">
+              {historyLoading ? "Consultando reprogramações…" : plural(reschedules, "reprogramação registrada", "reprogramações registradas")}
+              {lastAgo !== null ? ` · última há ${plural(lastAgo, "dia", "dias")}` : ""}
+            </span>
+          )}
+        </div>
+      }
+    >
       {loading ? (
         <Skeleton className="h-32 rounded-xl motion-reduce:animate-none" role="status" aria-label="Carregando o resumo do prazo" />
       ) : (
@@ -424,40 +426,13 @@ function SummaryCard({
           )}
 
           {!recorded ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed px-3.5 py-2.5 text-xs text-muted-foreground">
-              <span>Datas do projeto ainda não gravadas; o consolidado da EAP é a referência.</span>
-              {canDefine ? (
-                <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={onDefine}>
-                  Definir
-                </Button>
-              ) : null}
-            </div>
+            <p className="rounded-xl border border-dashed px-3.5 py-2.5 text-xs text-muted-foreground">
+              Datas do projeto ainda não gravadas; o consolidado da EAP é a referência.
+            </p>
           ) : null}
         </div>
       )}
-
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border/60 pt-3 dark:border-border">
-        <div className="min-w-0 space-y-0.5 text-xs">
-          {pending > 0 ? (
-            <span className="flex items-center gap-1.5 font-medium text-warning-foreground">
-              <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
-              {plural(pending, "solicitação aguardando análise", "solicitações aguardando análise")}
-            </span>
-          ) : (
-            <span className="text-muted-foreground">
-              {historyLoading ? "Consultando reprogramações…" : plural(reschedules, "reprogramação registrada", "reprogramações registradas")}
-              {lastAgo !== null ? ` · última há ${plural(lastAgo, "dia", "dias")}` : ""}
-            </span>
-          )}
-        </div>
-        {canDefine ? (
-          <Button type="button" variant="outline" size="xs" className="gap-1.5" aria-label="Editar as datas do projeto" onClick={onDefine}>
-            <PencilLine aria-hidden="true" />
-            Editar datas
-          </Button>
-        ) : null}
-      </div>
-    </Card>
+    </SectionCard>
   );
 }
 
@@ -517,30 +492,38 @@ function Lane({ axis, range, className, label }: { axis: Axis; range: { start: s
 
 function PhaseChart({ rows, axis, loading, onOpenEap }: { rows: PhaseRow[]; axis: Axis | null; loading: boolean; onOpenEap: () => void }) {
   return (
-    <Card className={cn(CARD, "flex flex-col")}>
-      <PanelHeader
-        icon={Layers}
-        tone="blue"
-        title="Cronograma por fase"
-        subtitle="Linha de base, prazo vigente, execução real e marcos no mesmo eixo"
-        aside={
-          <ul className="flex flex-wrap justify-end gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-label="Legenda do cronograma">
-            {[
-              ["bg-muted-foreground/35", "Linha de base"],
-              ["bg-status-running", "Em andamento"],
-              ["bg-status-done", "Concluído"],
-              ["bg-status-critical", "Atrasado"],
-              ["bg-status-validation", "Em validação"],
-            ].map(([color, text]) => (
-              <li key={text} className="flex items-center gap-1.5">
-                <span className={cn("size-2.5 rounded-sm", color)} aria-hidden="true" />
-                {text}
-              </li>
-            ))}
-          </ul>
-        }
-      />
-
+    <SectionCard
+      fit
+      unbounded
+      icon={Layers}
+      tone="blue"
+      title="Cronograma por fase"
+      subtitle="Linha de base, prazo vigente, execução real e marcos no mesmo eixo"
+      action={
+        <ul className="flex flex-wrap justify-end gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-label="Legenda do cronograma">
+          {[
+            ["bg-muted-foreground/35", "Linha de base"],
+            ["bg-status-running", "Em andamento"],
+            ["bg-status-done", "Concluído"],
+            ["bg-status-critical", "Atrasado"],
+            ["bg-status-validation", "Em validação"],
+          ].map(([color, text]) => (
+            <li key={text} className="flex items-center gap-1.5">
+              <span className={cn("size-2.5 rounded-sm", color)} aria-hidden="true" />
+              {text}
+            </li>
+          ))}
+        </ul>
+      }
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs dark:border-border">
+          <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={onOpenEap}>
+            Abrir na EAP →
+          </Button>
+          <span className="text-muted-foreground">Datas reais e progresso vêm da EAP.</span>
+        </div>
+      }
+    >
       {loading ? (
         <div className="flex flex-col gap-2.5" role="status" aria-label="Carregando o cronograma por fase">
           <Skeleton className="h-14 rounded-xl motion-reduce:animate-none" />
@@ -618,14 +601,7 @@ function PhaseChart({ rows, axis, loading, onOpenEap }: { rows: PhaseRow[]; axis
           </div>
         </div>
       )}
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs dark:border-border">
-        <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={onOpenEap}>
-          Abrir na EAP →
-        </Button>
-        <span className="text-muted-foreground">Datas reais e progresso vêm da EAP.</span>
-      </div>
-    </Card>
+    </SectionCard>
   );
 }
 
@@ -658,115 +634,98 @@ function HistoryCard({ history, onRetry }: { history: History; onRetry: () => vo
     .filter((item) => item.id === "ALL" || item.id === filter || item.count > 0);
   const matching = items.filter((item) => matchesFilter(item, filter));
   const visible = matching.slice(0, PREVIEW);
-  return (
-    <>
-      <Card className={cn(CARD, "flex h-full flex-col")}>
-        <PanelHeader
-          icon={HistoryIcon}
-          tone="amber"
-          title="Reprogramações e solicitações"
-          subtitle="Histórico unificado de mudanças de prazo"
-          aside={history.status === "ready" ? <Badge variant="secondary">{items.length}</Badge> : null}
-        />
+  const ready = history.status === "ready";
+  const hasMore = matching.length > PREVIEW;
 
-        {history.status === "loading" ? (
-          <div className="flex flex-col gap-2" role="status" aria-label="Carregando o histórico de reprogramações">
-            <Skeleton className="h-12 rounded-xl motion-reduce:animate-none" />
-            <Skeleton className="h-12 rounded-xl motion-reduce:animate-none" />
-          </div>
-        ) : history.status === "error" ? (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-muted-foreground">Não foi possível consultar o histórico de reprogramações.</p>
-            <Button type="button" size="sm" variant="outline" onClick={onRetry}>
-              Tentar novamente
-            </Button>
-          </div>
+  const filters = ready ? (
+    <DrawerNav
+      layout="inline"
+      label="Filtrar histórico por situação"
+      active={filter}
+      onSelect={(id) => setFilter(id as HistoryFilter)}
+      items={navItems}
+    />
+  ) : null;
+
+  const drawerBody = (
+    <div className="flex flex-col gap-5">
+      {filters}
+      <DrawerCard icon={HistoryIcon} title="Registros" aside={<DrawerCount value={matching.length} />}>
+        {matching.length === 0 ? (
+          <DrawerEmpty>Nenhum registro neste filtro.</DrawerEmpty>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col gap-3.5">
-            <div role="tablist" aria-label="Filtrar histórico" className="flex flex-wrap gap-1">
-              {navItems.map((entry) => {
-                const Icon = entry.icon;
-                const active = filter === entry.id;
-                return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setFilter(entry.id as HistoryFilter)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-                      active ? "border-primary/30 bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground",
-                    )}
-                  >
-                    <Icon className="size-3.5" aria-hidden="true" />
-                    {entry.label}
-                    <span className={cn("rounded-full px-1.5 py-px text-label font-semibold", active ? "bg-primary/15" : "bg-muted text-foreground/80")}>
-                      {entry.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="min-h-0 flex-1">
-              {visible.length === 0 ? (
-                <p className="rounded-xl bg-muted/30 px-3.5 py-3 text-xs text-muted-foreground dark:bg-muted/20">Nenhum registro neste filtro.</p>
-              ) : (
-                <ScheduleHistoryList items={visible} comfortable />
-              )}
-            </div>
-
-            {matching.length > PREVIEW ? (
-              <div className="mt-auto border-t border-border/60 pt-3 dark:border-border">
-                <Button type="button" variant="outline" size="xs" onClick={() => setDrawerOpen(true)}>
-                  Ver todos ({matching.length})
-                </Button>
-              </div>
-            ) : null}
+          <div key={filter} className="motion-fade">
+            <ScheduleHistoryList items={matching} comfortable />
           </div>
         )}
-      </Card>
+      </DrawerCard>
+    </div>
+  );
 
-      <OverviewDetailDrawer
-        open={drawerOpen}
-        onOpenChange={setDrawerOpen}
-        title="Reprogramações e solicitações"
-        description="Histórico unificado de mudanças de prazo do projeto."
-        icon={HistoryIcon}
-        iconClassName={SECTION_TONE.amber}
-        eyebrow="Cronograma do projeto"
-      >
-        <div className="flex flex-col gap-2.5">
-          <DrawerNav
-            label="Filtrar histórico por situação"
-            active={filter}
-            onSelect={(id) => setFilter(id as HistoryFilter)}
-            items={navItems}
-          />
-          <DrawerCard icon={HistoryIcon} title="Registros" aside={<DrawerCount value={matching.length} />}>
-            {matching.length === 0 ? (
-              <DrawerEmpty>Nenhum registro neste filtro.</DrawerEmpty>
-            ) : (
-              <ScheduleHistoryList items={matching} comfortable />
-            )}
-          </DrawerCard>
+  return (
+    <SectionCard
+      fit
+      unbounded
+      icon={HistoryIcon}
+      tone="amber"
+      title="Reprogramações e solicitações"
+      subtitle="Histórico unificado de mudanças de prazo"
+      action={ready ? <Badge variant="secondary">{items.length}</Badge> : null}
+      moreLabel={`Ver todos (${matching.length})`}
+      expandable={hasMore}
+      drawerOpen={drawerOpen}
+      onDrawerOpenChange={setDrawerOpen}
+      drawer={
+        ready
+          ? {
+              title: "Reprogramações e solicitações",
+              description: "Histórico unificado de mudanças de prazo do projeto.",
+              eyebrow: "Cronograma do projeto",
+              content: drawerBody,
+            }
+          : undefined
+      }
+    >
+      {history.status === "loading" ? (
+        <div className="flex flex-col gap-2" role="status" aria-label="Carregando o histórico de reprogramações">
+          <Skeleton className="h-12 rounded-xl motion-reduce:animate-none" />
+          <Skeleton className="h-12 rounded-xl motion-reduce:animate-none" />
         </div>
-      </OverviewDetailDrawer>
-    </>
+      ) : history.status === "error" ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">Não foi possível consultar o histórico de reprogramações.</p>
+          <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+            Tentar novamente
+          </Button>
+        </div>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col gap-3.5">
+          {filters}
+          <div key={filter} className="motion-fade min-h-0 flex-1">
+            {visible.length === 0 ? (
+              <p className="rounded-xl bg-muted/30 px-3.5 py-3 text-xs text-muted-foreground dark:bg-muted/20">Nenhum registro neste filtro.</p>
+            ) : (
+              <ScheduleHistoryList items={visible} comfortable />
+            )}
+          </div>
+        </div>
+      )}
+    </SectionCard>
   );
 }
 
 function PendingCard({ history, pending }: { history: History; pending: ListScheduleHistory200["data"] }) {
   return (
-    <Card className={cn(CARD, "flex h-full flex-col")}>
-      <PanelHeader
-        icon={Hourglass}
-        tone="amber"
-        title="Solicitações aguardando análise"
-        subtitle="Propostas que ainda não alteram o prazo"
-        aside={history.status === "ready" ? <Badge variant="secondary">{pending.length}</Badge> : null}
-      />
+    <SectionCard
+      fit
+      unbounded
+      icon={Hourglass}
+      tone="amber"
+      title="Solicitações aguardando análise"
+      subtitle="Propostas que ainda não alteram o prazo"
+      action={history.status === "ready" ? <Badge variant="secondary">{pending.length}</Badge> : null}
+      footer={<p className="pt-1 text-[11px] text-muted-foreground">A análise (aprovar ou rejeitar) ainda não está disponível nesta versão.</p>}
+    >
       {history.status === "loading" ? (
         <Skeleton className="h-16 rounded-xl motion-reduce:animate-none" role="status" aria-label="Carregando as solicitações" />
       ) : history.status === "error" ? (
@@ -776,40 +735,8 @@ function PendingCard({ history, pending }: { history: History; pending: ListSche
           <p className="text-sm text-muted-foreground">Nenhuma solicitação aguardando análise.</p>
         </div>
       ) : (
-        <ul className="flex flex-1 flex-col gap-2.5">
-          {pending.map((item) => {
-            const lead = headlineChange(item);
-            const delta = lead?.previous && lead.next ? Math.round((Date.parse(lead.next) - Date.parse(lead.previous)) / 86_400_000) : historyDelta(item);
-            return (
-              <li key={item.id} className="rounded-xl border border-status-attention/30 bg-status-attention-soft/60 p-3.5 text-sm dark:bg-status-attention-soft/20">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-semibold text-foreground">
-                    {HISTORY_ENTITY_LABEL[item.entityType] ?? item.entityType}
-                    {item.entityTitle ? ` · ${item.entityTitle}` : ""}
-                  </p>
-                  <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium", DEADLINE_TONE_CLASS.warning)}>Pendente</span>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Solicitada por {personName(item.requestedBy, "solicitante não registrado")} · {dayText(item.requestedAt ?? item.occurredAt)}
-                </p>
-                {lead ? (
-                  <p className="mt-1.5 text-sm">
-                    <span className="text-muted-foreground line-through">{dayText(lead.previous)}</span> → <strong>{dayText(lead.next)}</strong>
-                    {delta ? (
-                      <span className="ml-2 text-xs font-semibold text-status-attention-ink">
-                        {delta > 0 ? "+" : "−"}
-                        {Math.abs(delta)} d
-                      </span>
-                    ) : null}
-                  </p>
-                ) : null}
-                {item.justification ? <p className="mt-1.5 text-xs text-muted-foreground italic">“{item.justification}”</p> : null}
-              </li>
-            );
-          })}
-        </ul>
+        <ScheduleHistoryList items={pending} comfortable />
       )}
-      <p className="mt-auto pt-2 text-[11px] text-muted-foreground">A análise (aprovar ou rejeitar) ainda não está disponível nesta versão.</p>
-    </Card>
+    </SectionCard>
   );
 }
