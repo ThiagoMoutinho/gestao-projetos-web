@@ -52,18 +52,67 @@ export function deliveryTitle(line: Pick<DeliveryLine, "versionLabel">) {
   return `Versão ${line.versionLabel}`;
 }
 
-export type DeliveryFilters = { query: string; projectId: string; status: DeliveryStatus | "" };
+export type DeliverySort = "recent" | "oldest" | "pendency" | "project";
 
-/** Busca por título, projeto, fornecedor e natureza (sem acento nem caixa) e filtros por projeto e situação. Mais recentes primeiro. */
+export type DeliveryFilters = {
+  query: string;
+  projectId: string;
+  status: DeliveryStatus | "";
+  supplier?: string;
+  sort?: DeliverySort;
+};
+
+const PENDENCY_ORDER: Record<DeliveryStatus, number> = {
+  COM_PENDENCIA: 0,
+  EM_HOMOLOGACAO: 1,
+  AGUARDANDO_ENVIO: 2,
+  CONFORME: 3,
+};
+
+/** Fornecedores únicos presentes na lista de entregas, em ordem alfabética. */
+export function deliverySuppliers(lines: ReadonlyArray<Pick<DeliveryLine, "suppliers">>): string[] {
+  const names = new Set<string>();
+  for (const line of lines) {
+    for (const supplier of line.suppliers) {
+      const trimmed = supplier.trim();
+      if (trimmed) names.add(trimmed);
+    }
+  }
+  return [...names].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+/** Busca por título, projeto, fornecedor e natureza (sem acento nem caixa) e filtros por projeto, fornecedor e situação. */
 export function filterDeliveries<T extends DeliveryLine>(lines: ReadonlyArray<T>, filters: DeliveryFilters): T[] {
   const needle = plain(filters.query.trim());
+  const supplier = filters.supplier ?? "";
+  const sort = filters.sort ?? "recent";
   return lines
-    .filter((line) => (filters.projectId === "" || line.projectId === filters.projectId) && (filters.status === "" || line.status === filters.status))
+    .filter(
+      (line) =>
+        (filters.projectId === "" || line.projectId === filters.projectId) &&
+        (filters.status === "" || line.status === filters.status) &&
+        (supplier === "" || line.suppliers.includes(supplier)),
+    )
     .filter(
       (line) =>
         needle === "" || plain([deliveryTitle(line), line.projectName, line.suppliers.join(" "), NATURE_LABEL[line.nature]].join(" ")).includes(needle),
     )
-    .sort((left, right) => right.createdAt.localeCompare(left.createdAt) || left.projectName.localeCompare(right.projectName, "pt-BR"));
+    .sort((left, right) => {
+      if (sort === "oldest") {
+        return left.createdAt.localeCompare(right.createdAt) || left.projectName.localeCompare(right.projectName, "pt-BR");
+      }
+      if (sort === "project") {
+        return left.projectName.localeCompare(right.projectName, "pt-BR") || right.createdAt.localeCompare(left.createdAt);
+      }
+      if (sort === "pendency") {
+        return (
+          PENDENCY_ORDER[left.status] - PENDENCY_ORDER[right.status] ||
+          right.createdAt.localeCompare(left.createdAt) ||
+          left.projectName.localeCompare(right.projectName, "pt-BR")
+        );
+      }
+      return right.createdAt.localeCompare(left.createdAt) || left.projectName.localeCompare(right.projectName, "pt-BR");
+    });
 }
 
 type VersionLike = {
@@ -138,12 +187,49 @@ export function homologationCounts(lines: ReadonlyArray<Pick<DeliveryLine, "stat
   return counts;
 }
 
-/** Entregas em homologação (qualquer etapa), com a mesma busca e filtro de projeto da lista de entregas; `stage` restringe a uma etapa. */
-export function filterHomologations<T extends DeliveryLine>(lines: ReadonlyArray<T>, filters: { query: string; projectId: string; stage: HomologationStage | "" }): T[] {
-  return filterDeliveries(
+export type HomologationSort = "priority" | "recent" | "oldest" | "project";
+
+const HOMOLOGATION_PRIORITY: Record<HomologationStage, number> = {
+  AGUARDANDO_VALIDACAO: 0,
+  DEVOLVIDA: 1,
+  HOMOLOGADA: 2,
+};
+
+/** Entregas em homologação (qualquer etapa), com busca, filtros por projeto, fornecedor e etapa, e ordenação operacional. */
+export function filterHomologations<T extends DeliveryLine>(
+  lines: ReadonlyArray<T>,
+  filters: { query: string; projectId: string; supplier?: string; stage: HomologationStage | ""; sort?: HomologationSort },
+): T[] {
+  const sort = filters.sort ?? "recent";
+  const base = filterDeliveries(
     lines.filter((line) => homologationStage(line.status) !== null),
-    { query: filters.query, projectId: filters.projectId, status: filters.stage ? HOMOLOGATION_STAGE[filters.stage].status : "" },
+    {
+      query: filters.query,
+      projectId: filters.projectId,
+      supplier: filters.supplier,
+      status: filters.stage ? HOMOLOGATION_STAGE[filters.stage].status : "",
+      sort: sort === "priority" ? "recent" : sort,
+    },
   );
+  if (sort !== "priority") return base;
+  return [...base].sort((left, right) => {
+    const leftStage = homologationStage(left.status) ?? "HOMOLOGADA";
+    const rightStage = homologationStage(right.status) ?? "HOMOLOGADA";
+    return (
+      HOMOLOGATION_PRIORITY[leftStage] - HOMOLOGATION_PRIORITY[rightStage] ||
+      right.createdAt.localeCompare(left.createdAt) ||
+      left.projectName.localeCompare(right.projectName, "pt-BR")
+    );
+  });
+}
+
+/** Data do envio mais recente de documento na versão (null quando nenhum documento tem `submittedAt`). */
+export function homologationLastSubmittedAt(items: ReadonlyArray<{ submittedAt: string | null }>): string | null {
+  let latest: string | null = null;
+  for (const item of items) {
+    if (item.submittedAt && (!latest || item.submittedAt > latest)) latest = item.submittedAt;
+  }
+  return latest;
 }
 
 type VersionActivityLike = {

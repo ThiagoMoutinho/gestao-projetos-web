@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, FileCheck2, FileText, History, ListChecks, Pencil } from "lucide-react";
+import { ChevronDown, Code2, FileCheck2, FileText, History, ListChecks, Pencil, Server, Workflow } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { PageLoadError } from "@/components/page-load-error";
@@ -9,12 +9,14 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { listDeliveryChecklistTemplates } from "@/lib/api/generated/conformidade-de-entrega/conformidade-de-entrega";
+import { cn } from "@/lib/utils";
 import { canManageTemplates, NATURE_LABEL, NATURES, type Nature } from "@/modules/projects/delivery-compliance";
-import { SectionEmpty } from "@/modules/projects/overview-panel";
+import { OVERVIEW_CARD, SectionEmpty } from "@/modules/projects/overview-panel";
 
 import { TemplateEditorDialog, type ChecklistTemplate } from "./template-editor-dialog";
 
 const SHORT: Record<Nature, string> = { SISTEMAS: "Sistemas", INFRAESTRUTURA: "Infraestrutura", PROCESSOS: "Processos" };
+const NATURE_ICON: Record<Nature, typeof Code2> = { SISTEMAS: Code2, INFRAESTRUTURA: Server, PROCESSOS: Workflow };
 
 type State = { status: "loading" } | { status: "ready"; templates: ChecklistTemplate[] } | { status: "error" };
 
@@ -94,11 +96,15 @@ export function TemplatesView({ viewerRole }: { viewerRole: string }) {
           }}
         >
           <TabsList aria-label="Natureza do modelo" className="w-full sm:w-auto">
-            {NATURES.map((value) => (
-              <TabsTrigger key={value} value={value} className="flex-1 px-4 sm:flex-none">
-                {SHORT[value]}
-              </TabsTrigger>
-            ))}
+            {NATURES.map((value) => {
+              const Icon = NATURE_ICON[value];
+              return (
+                <TabsTrigger key={value} value={value} className="flex-1 gap-1.5 px-4 sm:flex-none">
+                  <Icon className="size-3.5" aria-hidden="true" />
+                  {SHORT[value]}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
         </Tabs>
         <p className="text-xs text-muted-foreground">
@@ -109,7 +115,7 @@ export function TemplatesView({ viewerRole }: { viewerRole: string }) {
       <section
         key={`${nature}-${showDraft}`}
         aria-label={`Modelo de checklist · ${NATURE_LABEL[nature]}`}
-        className="motion-fade overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-border"
+        className={cn(OVERVIEW_CARD, "motion-fade overflow-hidden")}
       >
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border/70 bg-muted/30 px-5 py-4 dark:border-border">
           <div className="min-w-0 flex-1">

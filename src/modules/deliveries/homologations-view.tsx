@@ -1,53 +1,70 @@
 "use client";
 
-import { CircleCheck, ClipboardCheck, ExternalLink, Eye, Search, SearchX, Undo2 } from "lucide-react";
+import { CircleCheck, ClipboardCheck, ExternalLink, Eye, RotateCcw, Search, SearchX, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { OptionCombobox } from "@/components/option-combobox";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { NATURE_LABEL } from "@/modules/projects/delivery-compliance";
-import { SectionEmpty } from "@/modules/projects/overview-panel";
+import { stamp } from "@/modules/projects/institutional-shared";
+import { OVERVIEW_CARD, SectionEmpty } from "@/modules/projects/overview-panel";
 import { paginate } from "@/modules/projects/project-portfolio";
 
 import {
   DELIVERY_STATUS,
   HOMOLOGATION_STAGE,
   HOMOLOGATION_STAGES,
+  deliverySuppliers,
   deliveryTitle,
   filterHomologations,
   homologationCounts,
+  homologationLastSubmittedAt,
   homologationStage,
   homologationValidators,
   homologationWaitingDays,
+  type HomologationSort,
   type HomologationStage,
 } from "./deliveries-portfolio";
 import { DeliveryPagination } from "./delivery-pagination";
 import { ToneBadge } from "./delivery-sheet";
 import type { DeliveryRecord } from "./load-deliveries";
 
-const STAGE_VISUAL: Record<HomologationStage, { icon: typeof ClipboardCheck; tone: string; ring: string; empty: string; action: string }> = {
+const SORT_OPTIONS: Array<{ value: HomologationSort; label: string }> = [
+  { value: "priority", label: "Ação prioritária" },
+  { value: "recent", label: "Mais recentes" },
+  { value: "project", label: "Projeto (A–Z)" },
+  { value: "oldest", label: "Mais antigas" },
+];
+
+const shortDay = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+};
+
+const STAGE_VISUAL: Record<HomologationStage, { icon: typeof ClipboardCheck; tone: string; hint: string; empty: string; action: string }> = {
   AGUARDANDO_VALIDACAO: {
     icon: ClipboardCheck,
-    tone: "bg-primary/10 text-primary",
-    ring: "ring-primary/50",
+    tone: "bg-status-validation-soft text-status-validation-ink ring-status-validation/30",
+    hint: "Ação do PMO",
     empty: "Nenhuma entrega aguarda validação no momento.",
     action: "Validar no projeto",
   },
   DEVOLVIDA: {
     icon: Undo2,
-    tone: "bg-status-critical-soft text-status-critical-ink",
-    ring: "ring-status-critical/50",
+    tone: "bg-status-critical-soft text-status-critical-ink ring-status-critical/30",
+    hint: "Aguardando reenvio",
     empty: "Nenhuma entrega foi devolvida para correção.",
     action: "Ver no projeto",
   },
   HOMOLOGADA: {
     icon: CircleCheck,
-    tone: "bg-status-done-soft text-status-done-ink",
-    ring: "ring-status-done/50",
+    tone: "bg-success/15 text-success-foreground ring-success/30",
+    hint: "Checklist concluído",
     empty: "Nenhuma entrega foi homologada ainda.",
     action: "Ver no projeto",
   },
@@ -70,20 +87,36 @@ export function HomologationsView({
   const [stage, setStage] = useState<HomologationStage | "">("");
   const [query, setQuery] = useState("");
   const [projectId, setProjectId] = useState("");
+  const [supplier, setSupplier] = useState("");
+  const [sort, setSort] = useState<HomologationSort>("priority");
   const [pageSize, setPageSize] = useState(5);
   const [page, setPage] = useState(1);
 
   const counts = useMemo(() => homologationCounts(rows), [rows]);
   const inHomologation = counts.AGUARDANDO_VALIDACAO + counts.DEVOLVIDA + counts.HOMOLOGADA;
-  const visible = useMemo(() => filterHomologations(rows, { query, projectId, stage }), [rows, query, projectId, stage]);
+  const suppliers = useMemo(
+    () => deliverySuppliers(rows.filter((row) => homologationStage(row.status) !== null)),
+    [rows],
+  );
+  const visible = useMemo(
+    () => filterHomologations(rows, { query, projectId, supplier, stage, sort }),
+    [rows, query, projectId, supplier, stage, sort],
+  );
   const paged = paginate(visible, page, pageSize);
-  const filtered = query.trim() !== "" || projectId !== "" || stage !== "";
-  const onlyStage = stage !== "" && query.trim() === "" && projectId === "";
+  const filtered = query.trim() !== "" || projectId !== "" || supplier !== "" || stage !== "";
+  const onlyStage = stage !== "" && query.trim() === "" && projectId === "" && supplier === "";
   const projectOptions = [{ value: "", label: "Todos os projetos" }, ...projects.map((project) => ({ value: project.id, label: project.name }))];
+  const supplierOptions = [{ value: "", label: "Todos os fornecedores" }, ...suppliers.map((name) => ({ value: name, label: name }))];
 
   function pick(next: HomologationStage | "") {
     setStage(next);
     setPage(1);
+  }
+  function clear() {
+    setQuery("");
+    setProjectId("");
+    setSupplier("");
+    pick("");
   }
 
   return (
@@ -94,31 +127,41 @@ export function HomologationsView({
           const Icon = visual.icon;
           const selected = stage === item;
           return (
-            <button
+            <Card
               key={item}
-              type="button"
+              role="button"
+              tabIndex={0}
               aria-pressed={selected}
-              onClick={() => pick(selected ? "" : item)}
+              aria-label={`${HOMOLOGATION_STAGE[item].label}: ${counts[item]}${selected ? ", filtro ativo" : ""}`}
               title={HOMOLOGATION_STAGE[item].hint}
+              onClick={() => pick(selected ? "" : item)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  pick(selected ? "" : item);
+                }
+              }}
               className={cn(
-                "flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-[box-shadow,border-color] duration-200 outline-none hover:border-border hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none dark:border-border",
-                selected && `ring-2 ${visual.ring}`,
+                OVERVIEW_CARD,
+                "min-h-[96px] cursor-pointer flex-row items-center gap-3.5 px-4 py-3.5 outline-none transition-[border-color,background-color,box-shadow] duration-200 ease-out hover:border-primary/35 hover:bg-muted/20 focus-visible:ring-2 focus-visible:ring-primary/25 motion-reduce:transition-none",
+                selected && "border-primary/45 bg-primary/[0.04] ring-1 ring-primary/25",
               )}
             >
-              <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-black/5 ring-inset dark:ring-white/10 ${visual.tone}`} aria-hidden="true">
-                <Icon className="size-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-xs leading-tight text-muted-foreground">{HOMOLOGATION_STAGE[item].label}</span>
-                <span className="mt-0.5 block text-xl leading-tight font-semibold tabular-nums text-foreground">{counts[item]}</span>
-              </span>
-            </button>
+              <div className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset", visual.tone)} aria-hidden="true">
+                <Icon className="size-5" />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <p className="truncate text-xs text-muted-foreground">{HOMOLOGATION_STAGE[item].label}</p>
+                <p className="text-2xl leading-none font-semibold tracking-tight tabular-nums text-foreground">{counts[item]}</p>
+                <p className="truncate text-[11px] text-muted-foreground">{visual.hint}</p>
+              </div>
+            </Card>
           );
         })}
       </section>
 
-      <section aria-label="Lista de homologações" className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-border">
-        <div className="flex flex-wrap items-center gap-3 p-4">
+      <section aria-label="Lista de homologações" className={cn(OVERVIEW_CARD, "overflow-hidden")}>
+        <div className="flex flex-wrap items-center gap-2.5 bg-muted/20 p-4">
           <div className="relative min-w-[16rem] flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -132,7 +175,7 @@ export function HomologationsView({
               className="h-10 pl-9"
             />
           </div>
-          <div className="w-full sm:w-56">
+          <div className="w-full sm:w-52">
             <OptionCombobox
               label="Filtrar por projeto"
               value={projectId}
@@ -143,7 +186,20 @@ export function HomologationsView({
               options={projectOptions}
             />
           </div>
-          <div className="w-full sm:w-56">
+          {suppliers.length > 0 ? (
+            <div className="w-full sm:w-48">
+              <OptionCombobox
+                label="Filtrar por fornecedor"
+                value={supplier}
+                onChange={(value) => {
+                  setSupplier(value);
+                  setPage(1);
+                }}
+                options={supplierOptions}
+              />
+            </div>
+          ) : null}
+          <div className="w-full sm:w-48">
             <OptionCombobox
               label="Filtrar por etapa"
               value={stage}
@@ -151,6 +207,24 @@ export function HomologationsView({
               options={[{ value: "", label: "Todas as etapas" }, ...HOMOLOGATION_STAGES.map((item) => ({ value: item, label: HOMOLOGATION_STAGE[item].label }))]}
             />
           </div>
+          {inHomologation > 1 ? (
+            <div className="w-full sm:w-44">
+              <OptionCombobox
+                label="Ordenar homologações"
+                value={sort}
+                onChange={(value) => {
+                  setSort(value as HomologationSort);
+                  setPage(1);
+                }}
+                options={SORT_OPTIONS}
+              />
+            </div>
+          ) : null}
+          {filtered ? (
+            <Button type="button" variant="ghost" size="sm" onClick={clear} className="text-muted-foreground hover:text-foreground">
+              <RotateCcw aria-hidden="true" /> Limpar
+            </Button>
+          ) : null}
         </div>
 
         {inHomologation === 0 ? (
@@ -173,16 +247,7 @@ export function HomologationsView({
               description={onlyStage ? undefined : "Ajuste a busca ou os filtros para visualizar outros resultados."}
             />
             {filtered ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setQuery("");
-                  setProjectId("");
-                  pick("");
-                }}
-              >
+              <Button type="button" variant="outline" size="sm" onClick={clear}>
                 Limpar filtros
               </Button>
             ) : null}
@@ -201,7 +266,7 @@ export function HomologationsView({
                   <th scope="col" className="px-3 py-3 text-right"><span className="sr-only">Ações</span></th>
                 </tr>
               </thead>
-              <tbody key={[query, projectId, stage, paged.current, pageSize].join("|")} className="motion-fade">
+              <tbody key={[query, projectId, supplier, stage, sort, paged.current, pageSize].join("|")} className="motion-fade">
                 {paged.items.map((record) => {
                   const current = homologationStage(record.status) ?? "AGUARDANDO_VALIDACAO";
                   const visual = STAGE_VISUAL[current];
@@ -210,14 +275,15 @@ export function HomologationsView({
                   const settled = conformity.approved + conformity.dispensed;
                   const validators = homologationValidators(record.version);
                   const waitingDays = current === "AGUARDANDO_VALIDACAO" ? homologationWaitingDays(record.version.items) : null;
-                  const needsAction = current === "AGUARDANDO_VALIDACAO" || current === "DEVOLVIDA";
+                  const submittedAt = homologationLastSubmittedAt(record.version.items);
                   return (
                     <tr
                       key={record.id}
                       onClick={() => onOpen(record)}
                       className={cn(
                         "cursor-pointer border-b border-border/60 transition-colors duration-150 last:border-b-0 hover:bg-muted/40 motion-reduce:transition-none dark:border-border",
-                        needsAction && "bg-muted/15",
+                        current === "AGUARDANDO_VALIDACAO" && "bg-primary/[0.03]",
+                        current === "DEVOLVIDA" && "bg-status-critical-soft/20",
                       )}
                     >
                       <td className="max-w-[20rem] py-3 pr-2.5 pl-4">
@@ -252,6 +318,11 @@ export function HomologationsView({
                         <p className="text-muted-foreground">
                           {conformity.awaitingValidation} aguardando · {conformity.rejected} {conformity.rejected === 1 ? "rejeitado" : "rejeitados"}
                         </p>
+                        {submittedAt ? (
+                          <p className="text-[11px] text-muted-foreground" title={`Último envio: ${stamp(submittedAt)}`}>
+                            Enviado em {shortDay(submittedAt)}
+                          </p>
+                        ) : null}
                       </td>
                       <td className="px-2.5 py-3">
                         <div className="flex flex-col items-start gap-1">

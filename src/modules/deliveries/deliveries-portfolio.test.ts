@@ -5,10 +5,12 @@ import {
   collectProjectDeliveries,
   deliveryLastActivity,
   deliveryStatus,
+  deliverySuppliers,
   deliveryTotals,
   filterDeliveries,
   filterHomologations,
   homologationCounts,
+  homologationLastSubmittedAt,
   homologationStage,
   homologationValidators,
   homologationWaitingDays,
@@ -176,5 +178,44 @@ describe("Homologações e consulta por projeto", () => {
       5,
     );
     assert.equal(homologationWaitingDays([{ status: "APROVADO", submittedAt: "2026-11-01T00:00:00Z" }]), null);
+  });
+
+  it("extrai fornecedores únicos, filtra por fornecedor e ordena entregas", () => {
+    const base: DeliveryLine = {
+      id: "x",
+      projectId: "p1",
+      projectName: "P",
+      suppliers: [],
+      versionLabel: "1.0",
+      nature: "SISTEMAS",
+      createdAt: "2026-11-01T00:00:00Z",
+      documents: 3,
+      status: "CONFORME",
+    };
+    const rows: DeliveryLine[] = [
+      { ...base, id: "a", projectName: "Zeta", suppliers: ["Beta", "Alfa"], status: "CONFORME", createdAt: "2026-11-05T00:00:00Z" },
+      { ...base, id: "b", projectName: "Alfa", suppliers: ["Alfa"], status: "COM_PENDENCIA", createdAt: "2026-11-01T00:00:00Z" },
+      { ...base, id: "c", projectName: "Meio", suppliers: ["Gama"], status: "EM_HOMOLOGACAO", createdAt: "2026-11-03T00:00:00Z" },
+    ];
+
+    assert.deepEqual(deliverySuppliers(rows), ["Alfa", "Beta", "Gama"]);
+    assert.deepEqual(filterDeliveries(rows, { query: "", projectId: "", status: "", supplier: "Alfa" }).map((r) => r.id), ["a", "b"]);
+    assert.deepEqual(filterDeliveries(rows, { query: "", projectId: "", status: "", sort: "oldest" }).map((r) => r.id), ["b", "c", "a"]);
+    assert.deepEqual(filterDeliveries(rows, { query: "", projectId: "", status: "", sort: "project" }).map((r) => r.id), ["b", "c", "a"]);
+    assert.deepEqual(filterDeliveries(rows, { query: "", projectId: "", status: "", sort: "pendency" }).map((r) => r.id), ["b", "c", "a"]);
+
+    assert.deepEqual(
+      filterHomologations(rows, { query: "", projectId: "", stage: "", sort: "priority" }).map((r) => r.id),
+      ["c", "b", "a"],
+    );
+    assert.deepEqual(
+      filterHomologations(rows, { query: "", projectId: "", supplier: "Gama", stage: "" }).map((r) => r.id),
+      ["c"],
+    );
+    assert.equal(
+      homologationLastSubmittedAt([{ submittedAt: "2026-11-02T10:00:00Z" }, { submittedAt: "2026-11-05T14:00:00Z" }, { submittedAt: null }]),
+      "2026-11-05T14:00:00Z",
+    );
+    assert.equal(homologationLastSubmittedAt([{ submittedAt: null }]), null);
   });
 });
