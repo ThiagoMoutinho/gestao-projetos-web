@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState, type ComponentType } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 import { EapPanelHeader, EapSection } from "./eap-ui";
@@ -202,33 +203,38 @@ export function DrawerNav({
           const selected = active === id;
           const showLabel = layout === "sheet" || selected || !compact;
           return (
-            <button
-              key={id}
-              type="button"
-              title={text}
-              aria-label={count !== undefined ? `${text} (${count})` : text}
-              aria-current={selected ? "true" : undefined}
-              onClick={() => onSelect(id)}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-1.5 text-xs font-medium transition-[color,background-color,border-color] duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-                selected
-                  ? "border-primary/30 bg-primary/10 text-primary"
-                  : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground",
-              )}
-            >
-              <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-              {showLabel ? text : <span className="sr-only">{text}</span>}
-              {count !== undefined ? (
-                <span
-                  className={cn(
-                    "rounded-full px-1.5 py-px text-label font-semibold transition-colors duration-200 ease-out motion-reduce:transition-none",
-                    selected ? "bg-primary/15" : "bg-muted text-foreground/80",
-                  )}
-                >
-                  {count}
-                </span>
-              ) : null}
-            </button>
+            <Tooltip key={id}>
+              <TooltipTrigger
+                render={
+                  <button
+                    type="button"
+                    aria-label={count !== undefined ? `${text} (${count})` : text}
+                    aria-current={selected ? "true" : undefined}
+                    onClick={() => onSelect(id)}
+                    className={cn(
+                      "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-1.5 text-xs font-medium transition-[color,background-color,border-color] duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                      selected
+                        ? "border-primary/30 bg-primary/10 text-primary"
+                        : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+                    )}
+                  />
+                }
+              >
+                <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                {showLabel ? text : <span className="sr-only">{text}</span>}
+                {count !== undefined ? (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-px text-label font-semibold transition-colors duration-200 ease-out motion-reduce:transition-none",
+                      selected ? "bg-primary/15" : "bg-muted text-foreground/80",
+                    )}
+                  >
+                    {count}
+                  </span>
+                ) : null}
+              </TooltipTrigger>
+              <TooltipContent side="top">{text}</TooltipContent>
+            </Tooltip>
           );
         })}
       </nav>
