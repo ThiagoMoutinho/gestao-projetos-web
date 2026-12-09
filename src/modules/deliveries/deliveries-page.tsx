@@ -13,11 +13,13 @@ import { EditDialogBody, EditDialogContent, EditDialogFooter, EditDialogHeader }
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { NATURE_LABEL } from "@/modules/projects/delivery-compliance";
 import { stamp } from "@/modules/projects/institutional-shared";
+import { SectionEmpty } from "@/modules/projects/overview-panel";
 import { paginate } from "@/modules/projects/project-portfolio";
 
-import { DELIVERY_STATUS, deliveryTitle, deliveryTotals, filterDeliveries, type DeliveryStatus } from "./deliveries-portfolio";
+import { DELIVERY_STATUS, deliveryLastActivity, deliveryTitle, deliveryTotals, filterDeliveries, type DeliveryStatus } from "./deliveries-portfolio";
 import { DeliveryPagination } from "./delivery-pagination";
 import { DeliverySheet, ToneBadge } from "./delivery-sheet";
 import { HomologationsView } from "./homologations-view";
@@ -31,17 +33,41 @@ const shortDay = (value: string) => {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
 };
 
-function Kpi({ icon: Icon, label, value, tone }: { icon: typeof PackageCheck; label: string; value: number; tone: string }) {
+function Kpi({
+  icon: Icon,
+  label,
+  value,
+  tone,
+  active = false,
+  ring = "ring-primary/40",
+  onClick,
+}: {
+  icon: typeof PackageCheck;
+  label: string;
+  value: number;
+  tone: string;
+  active?: boolean;
+  ring?: string;
+  onClick?: () => void;
+}) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-border/70 bg-card px-3.5 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:gap-3.5 sm:px-4 dark:border-border">
-      <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-black/5 ring-inset sm:size-11 dark:ring-white/10 ${tone}`} aria-hidden="true">
-        <Icon className="size-4 sm:size-5" />
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-[box-shadow,border-color] duration-200 outline-none hover:border-border hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none dark:border-border",
+        active && `ring-2 ${ring}`,
+      )}
+    >
+      <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-black/5 ring-inset dark:ring-white/10 ${tone}`} aria-hidden="true">
+        <Icon className="size-4" />
       </span>
-      <div className="min-w-0">
-        <p className="text-xs leading-tight text-muted-foreground">{label}</p>
-        <p className="text-2xl leading-tight font-semibold tabular-nums">{value}</p>
-      </div>
-    </div>
+      <span className="min-w-0">
+        <span className="block truncate text-xs leading-tight text-muted-foreground">{label}</span>
+        <span className="mt-0.5 block text-xl leading-tight font-semibold tabular-nums text-foreground">{value}</span>
+      </span>
+    </button>
   );
 }
 
@@ -98,7 +124,7 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
       </header>
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as "entregas" | "homologacoes" | "modelos")}>
-        <TabsList variant="line" aria-label="Seções de Entregas e Homologações" className="h-auto w-full justify-start gap-5 overflow-x-auto rounded-none border-b border-border p-0">
+        <TabsList variant="line" aria-label="Seções de Entregas e Homologações" className="h-auto w-full justify-start gap-5 overflow-x-auto overflow-y-hidden rounded-none border-b border-border p-0">
           <TabsTrigger value="entregas" className="flex-none gap-2 px-1 py-3 text-body">
             <PackageCheck aria-hidden="true" /> Entregas
           </TabsTrigger>
@@ -121,10 +147,53 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
       {tab === "entregas" ? (
       <div key="entregas" className="motion-fade flex flex-col gap-5">
       <section aria-label="Indicadores das entregas" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi icon={PackageCheck} label="Total de entregas" value={totals.total} tone="bg-primary/10 text-primary" />
-        <Kpi icon={CircleCheck} label="Conformes" value={totals.conforming} tone="bg-status-done-soft text-status-done-ink" />
-        <Kpi icon={Clock} label="Em homologação" value={totals.inHomologation} tone="bg-primary/10 text-primary" />
-        <Kpi icon={CircleAlert} label="Com pendência" value={totals.withPendency} tone="bg-status-critical-soft text-status-critical-ink" />
+        <Kpi
+          icon={PackageCheck}
+          label="Total de entregas"
+          value={totals.total}
+          tone="bg-primary/10 text-primary"
+          active={status === ""}
+          onClick={() => {
+            setStatus("");
+            setPage(1);
+          }}
+        />
+        <Kpi
+          icon={CircleCheck}
+          label="Conformes"
+          value={totals.conforming}
+          tone="bg-status-done-soft text-status-done-ink"
+          active={status === "CONFORME"}
+          ring="ring-status-done/50"
+          onClick={() => {
+            setStatus((current) => (current === "CONFORME" ? "" : "CONFORME"));
+            setPage(1);
+          }}
+        />
+        <Kpi
+          icon={Clock}
+          label="Em homologação"
+          value={totals.inHomologation}
+          tone="bg-primary/10 text-primary"
+          active={status === "EM_HOMOLOGACAO"}
+          ring="ring-primary/50"
+          onClick={() => {
+            setStatus((current) => (current === "EM_HOMOLOGACAO" ? "" : "EM_HOMOLOGACAO"));
+            setPage(1);
+          }}
+        />
+        <Kpi
+          icon={CircleAlert}
+          label="Com pendência"
+          value={totals.withPendency}
+          tone="bg-status-critical-soft text-status-critical-ink"
+          active={status === "COM_PENDENCIA"}
+          ring="ring-status-critical/50"
+          onClick={() => {
+            setStatus((current) => (current === "COM_PENDENCIA" ? "" : "COM_PENDENCIA"));
+            setPage(1);
+          }}
+        />
       </section>
 
       <section aria-label="Lista de entregas" className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-border">
@@ -167,18 +236,24 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
         </div>
 
         {snapshot.rows.length === 0 ? (
-          <div role="status" className="flex flex-col items-center gap-2 border-t border-border px-4 py-14 text-center">
-            <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden="true">
-              <PackagePlus className="size-6" />
-            </span>
-            <p className="text-sm font-medium">Nenhuma entrega registrada nos projetos que você acompanha</p>
-            <p className="max-w-md text-xs text-muted-foreground">As entregas (versões do produto com checklist de documentos) são criadas dentro de cada projeto, no cartão Conformidade de Entrega.</p>
+          <div role="status" className="border-t border-border px-4 py-4">
+            <SectionEmpty
+              compact
+              icon={PackagePlus}
+              tone="blue"
+              title="Nenhuma entrega registrada nos projetos que você acompanha"
+              description="As entregas (versões do produto com checklist de documentos) são criadas dentro de cada projeto, no cartão Conformidade de Entrega."
+            />
           </div>
         ) : visible.length === 0 ? (
-          <div role="status" className="flex flex-col items-center gap-2 border-t border-border px-4 py-14 text-center">
-            <SearchX className="size-6 text-muted-foreground" aria-hidden="true" />
-            <p className="text-sm font-medium">Nenhuma entrega encontrada</p>
-            <p className="text-xs text-muted-foreground">Ajuste a busca ou os filtros.</p>
+          <div role="status" className="flex flex-col items-center border-t border-border px-4 pb-6 pt-2">
+            <SectionEmpty
+              compact
+              icon={SearchX}
+              tone="blue"
+              title="Nenhuma entrega encontrada"
+              description="Ajuste a busca ou os filtros para visualizar outros resultados."
+            />
             {filtered ? (
               <Button type="button" variant="outline" size="sm" onClick={clear}>
                 Limpar filtros
@@ -190,26 +265,29 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
             <table className="w-full text-left">
               <thead className="bg-muted/50 text-label font-semibold tracking-[0.06em] text-muted-foreground uppercase">
                 <tr className="border-b border-border">
-                  <th scope="col" className="py-3.5 pr-2.5 pl-4">Entrega</th>
-                  <th scope="col" className="hidden px-2.5 py-3.5 md:table-cell">Projeto</th>
-                  <th scope="col" className="hidden px-2.5 py-3.5 lg:table-cell">Fornecedor</th>
-                  <th scope="col" className="hidden px-2.5 py-3.5 lg:table-cell">Registrada em</th>
-                  <th scope="col" className="px-2.5 py-3.5">Situação</th>
-                  <th scope="col" className="w-12 px-3 py-3.5"><span className="sr-only">Ações</span></th>
+                  <th scope="col" className="py-3 pr-2.5 pl-4">Entrega</th>
+                  <th scope="col" className="hidden px-2.5 py-3 md:table-cell">Projeto</th>
+                  <th scope="col" className="hidden px-2.5 py-3 lg:table-cell">Fornecedor</th>
+                  <th scope="col" className="hidden px-2.5 py-3 xl:table-cell">Responsável</th>
+                  <th scope="col" className="hidden px-2.5 py-3 lg:table-cell">Atualização</th>
+                  <th scope="col" className="px-2.5 py-3">Situação</th>
+                  <th scope="col" className="w-12 px-3 py-3"><span className="sr-only">Ações</span></th>
                 </tr>
               </thead>
               <tbody key={[query, projectId, status, paged.current, pageSize].join("|")} className="motion-fade">
                 {paged.items.map((record) => {
                   const info = DELIVERY_STATUS[record.status];
+                  const updatedAt = deliveryLastActivity(record.version);
+                  const responsible = record.version.createdBy?.name?.trim() || null;
                   return (
                     <tr
                       key={record.id}
                       onClick={() => open(record)}
                       className="cursor-pointer border-b border-border/60 transition-colors duration-150 last:border-b-0 hover:bg-muted/40 motion-reduce:transition-none dark:border-border"
                     >
-                      <td className="max-w-[22rem] py-3 pr-2.5 pl-4">
+                      <td className="max-w-[20rem] py-3 pr-2.5 pl-4">
                         <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/15 ring-inset" aria-hidden="true">
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/15 ring-inset" aria-hidden="true">
                             <PackageCheck className="size-4" />
                           </span>
                           <div className="min-w-0">
@@ -225,10 +303,18 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
                         <span className="block truncate" title={record.projectName}>{record.projectName}</span>
                       </td>
                       <td className="hidden max-w-[12rem] px-2.5 py-3 text-sm lg:table-cell">
-                        <span className="block truncate" title={record.suppliers.join(", ")}>{record.suppliers.length > 0 ? record.suppliers.join(", ") : <span className="text-muted-foreground">Não informado</span>}</span>
+                        <span className="block truncate" title={record.suppliers.join(", ")}>
+                          {record.suppliers.length > 0 ? record.suppliers.join(", ") : <span className="text-muted-foreground">Não informado</span>}
+                        </span>
                       </td>
-                      <td className="hidden px-2.5 py-3 text-sm whitespace-nowrap text-muted-foreground lg:table-cell" title={stamp(record.createdAt)}>
-                        {shortDay(record.createdAt)}
+                      <td className="hidden max-w-[11rem] px-2.5 py-3 text-sm xl:table-cell">
+                        <span className="block truncate" title={responsible ?? undefined}>
+                          {responsible ?? <span className="text-muted-foreground">—</span>}
+                        </span>
+                      </td>
+                      <td className="hidden px-2.5 py-3 text-xs whitespace-nowrap text-muted-foreground lg:table-cell">
+                        <span className="block text-sm text-foreground" title={`Última atividade: ${stamp(updatedAt)}`}>{shortDay(updatedAt)}</span>
+                        <span className="block" title={`Registrada em: ${stamp(record.createdAt)}`}>Criada em {shortDay(record.createdAt)}</span>
                       </td>
                       <td className="px-2.5 py-3">
                         <ToneBadge tone={info.tone} title={info.hint}>
@@ -236,20 +322,26 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
                         </ToneBadge>
                       </td>
                       <td className="px-3 py-3 text-right">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Abrir detalhes da ${deliveryTitle(record)} de ${record.projectName}`}
-                          title="Abrir detalhes"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            open(record);
-                          }}
-                          className="text-muted-foreground hover:text-primary"
-                        >
-                          <Eye aria-hidden="true" />
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={`Abrir detalhes da ${deliveryTitle(record)} de ${record.projectName}`}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  open(record);
+                                }}
+                                className="text-muted-foreground hover:text-primary"
+                              />
+                            }
+                          >
+                            <Eye aria-hidden="true" />
+                          </TooltipTrigger>
+                          <TooltipContent side="top">Abrir detalhes</TooltipContent>
+                        </Tooltip>
                       </td>
                     </tr>
                   );

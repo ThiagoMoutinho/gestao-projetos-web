@@ -145,3 +145,55 @@ export function filterHomologations<T extends DeliveryLine>(lines: ReadonlyArray
     { query: filters.query, projectId: filters.projectId, status: filters.stage ? HOMOLOGATION_STAGE[filters.stage].status : "" },
   );
 }
+
+type VersionActivityLike = {
+  createdAt: string;
+  items: ReadonlyArray<{ submittedAt: string | null; decidedAt: string | null }>;
+};
+
+/** Data da atividade mais recente na versão (criação, envio ou decisão de documento). */
+export function deliveryLastActivity(version: VersionActivityLike): string {
+  let latest = version.createdAt;
+  for (const item of version.items) {
+    if (item.submittedAt && item.submittedAt > latest) latest = item.submittedAt;
+    if (item.decidedAt && item.decidedAt > latest) latest = item.decidedAt;
+  }
+  return latest;
+}
+
+type VersionValidatorsLike = {
+  defaultValidators: ReadonlyArray<{ name: string | null }>;
+  items: ReadonlyArray<{ status: string; validator: { name: string | null } | null }>;
+};
+
+/** Nomes únicos dos responsáveis pela validação (validadores designados nos itens ou responsáveis padrão do marco). */
+export function homologationValidators(version: VersionValidatorsLike): string[] {
+  const names = new Set<string>();
+  for (const item of version.items) {
+    const name = item.validator?.name?.trim();
+    if (name) names.add(name);
+  }
+  if (names.size === 0) {
+    for (const validator of version.defaultValidators) {
+      const name = validator.name?.trim();
+      if (name) names.add(name);
+    }
+  }
+  return [...names].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+/** Dias aguardando validação a partir do envio mais antigo ainda sem decisão (`status === "ENVIADO"`). */
+export function homologationWaitingDays(
+  items: ReadonlyArray<{ status: string; submittedAt: string | null }>,
+  now = new Date(),
+): number | null {
+  let oldest: number | null = null;
+  for (const item of items) {
+    if (item.status !== "ENVIADO" || !item.submittedAt) continue;
+    const ts = Date.parse(item.submittedAt);
+    if (Number.isNaN(ts)) continue;
+    if (oldest === null || ts < oldest) oldest = ts;
+  }
+  if (oldest === null) return null;
+  return Math.max(0, Math.floor((now.getTime() - oldest) / 86_400_000));
+}

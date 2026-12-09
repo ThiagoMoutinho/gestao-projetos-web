@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Pencil } from "lucide-react";
+import { ChevronDown, FileCheck2, FileText, History, ListChecks, Pencil } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { PageLoadError } from "@/components/page-load-error";
@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { listDeliveryChecklistTemplates } from "@/lib/api/generated/conformidade-de-entrega/conformidade-de-entrega";
 import { canManageTemplates, NATURE_LABEL, NATURES, type Nature } from "@/modules/projects/delivery-compliance";
+import { SectionEmpty } from "@/modules/projects/overview-panel";
 
 import { TemplateEditorDialog, type ChecklistTemplate } from "./template-editor-dialog";
 
@@ -51,11 +52,16 @@ export function TemplatesView({ viewerRole }: { viewerRole: string }) {
   if (state.status === "loading") {
     return (
       <div className="flex flex-col gap-4" role="status" aria-busy="true" aria-label="Carregando modelos">
-        <Skeleton className="h-9 w-72 max-w-full" />
-        <Skeleton className="h-6 w-80 max-w-full" />
-        {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-12 w-full" />
-        ))}
+        <Skeleton className="h-10 w-72 max-w-full rounded-lg" />
+        <div className="overflow-hidden rounded-2xl border border-border/70 bg-card p-5">
+          <Skeleton className="h-6 w-64 max-w-full" />
+          <Skeleton className="mt-2 h-4 w-96 max-w-full" />
+          <div className="mt-5 flex flex-col gap-3">
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className="h-12 w-full rounded-lg" />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -73,44 +79,90 @@ export function TemplatesView({ viewerRole }: { viewerRole: string }) {
   const template = state.templates.find((entry) => entry.nature === nature);
   const draft = manage ? template?.draft ?? null : null;
   const viewing = showDraft && draft ? draft : template?.published ?? null;
+  const totalItems = viewing?.items.length ?? 0;
   const required = viewing ? viewing.items.filter((item) => item.required).length : 0;
+  const optional = totalItems - required;
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
-      <p className="max-w-2xl text-body text-muted-foreground">
-        Cada natureza tem um modelo de checklist. Ao criar uma versão de entrega, o checklist é copiado do modelo publicado e, depois disso, não muda mais.
-      </p>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          value={nature}
+          onValueChange={(value) => {
+            setNature(value as Nature);
+            setShowDraft(false);
+          }}
+        >
+          <TabsList aria-label="Natureza do modelo" className="w-full sm:w-auto">
+            {NATURES.map((value) => (
+              <TabsTrigger key={value} value={value} className="flex-1 px-4 sm:flex-none">
+                {SHORT[value]}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        <p className="text-xs text-muted-foreground">
+          Ao criar uma entrega, o checklist é copiado da revisão publicada e permanece imutável.
+        </p>
+      </div>
 
-      <Tabs
-        value={nature}
-        onValueChange={(value) => {
-          setNature(value as Nature);
-          setShowDraft(false);
-        }}
+      <section
+        key={`${nature}-${showDraft}`}
+        aria-label={`Modelo de checklist · ${NATURE_LABEL[nature]}`}
+        className="motion-fade overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-border"
       >
-        <TabsList aria-label="Natureza do modelo" className="w-full sm:w-auto">
-          {NATURES.map((value) => (
-            <TabsTrigger key={value} value={value} className="flex-1 px-4 sm:flex-none">
-              {SHORT[value]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-
-      <div key={`${nature}-${showDraft}`} className="motion-fade flex flex-col gap-5">
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-lg leading-snug font-semibold tracking-[-0.01em]">{NATURE_LABEL[nature]}</h2>
-            <p className="mt-1 text-body text-muted-foreground">
-              {viewing
-                ? showDraft && draft
-                  ? "Rascunho em edição: ainda não vale para novas entregas."
-                  : `Revisão ${viewing.revision} publicada${viewing.publishedAt ? ` em ${day(viewing.publishedAt)}` : ""}`
-                : "Nenhuma revisão publicada."}
-              {viewing?.isProposal ? <span className="text-status-attention-ink"> · Proposta sujeita à validação da CTIN</span> : null}
-            </p>
-            {draft && !showDraft ? <p className="mt-1 text-xs text-muted-foreground">Há um rascunho em edição, ainda não publicado.</p> : null}
+        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border/70 bg-muted/30 px-5 py-4 dark:border-border">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base leading-snug font-semibold tracking-[-0.01em] text-foreground">{NATURE_LABEL[nature]}</h2>
+              {viewing ? (
+                <span
+                  className={
+                    showDraft && draft
+                      ? "inline-flex items-center rounded-full bg-status-attention-soft px-2.5 py-0.5 text-[11px] font-medium text-status-attention-ink"
+                      : "inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-medium text-primary"
+                  }
+                >
+                  {showDraft && draft ? "Rascunho em edição" : `Revisão ${viewing.revision}`}
+                </span>
+              ) : null}
+              {viewing?.isProposal ? (
+                <span className="inline-flex items-center rounded-full bg-status-attention-soft px-2.5 py-0.5 text-[11px] font-medium text-status-attention-ink">
+                  Proposta · validação CTIN
+                </span>
+              ) : null}
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span>
+                {viewing
+                  ? showDraft && draft
+                    ? "Ainda não vale para novas entregas."
+                    : viewing.publishedAt
+                      ? `Publicada em ${day(viewing.publishedAt)}`
+                      : "Revisão publicada"
+                  : "Nenhuma revisão publicada."}
+              </span>
+              {totalItems > 0 ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1 text-foreground">
+                    <FileText className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                    {totalItems} {totalItems === 1 ? "documento" : "documentos"}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1 text-foreground">
+                    <FileCheck2 className="size-3.5 text-primary" aria-hidden="true" />
+                    {required} {required === 1 ? "obrigatório" : "obrigatórios"}
+                    {optional > 0 ? ` · ${optional} ${optional === 1 ? "opcional" : "opcionais"}` : ""}
+                  </span>
+                </>
+              ) : null}
+            </div>
+            {draft && !showDraft ? (
+              <p className="mt-1.5 text-xs text-status-attention-ink">Há um rascunho em edição, ainda não publicado.</p>
+            ) : null}
           </div>
+
           <div className="flex flex-wrap items-center gap-2">
             {draft ? (
               <Button type="button" variant="ghost" size="sm" onClick={() => setShowDraft((value) => !value)}>
@@ -126,51 +178,77 @@ export function TemplatesView({ viewerRole }: { viewerRole: string }) {
         </header>
 
         {viewing && viewing.items.length > 0 ? (
-          <section aria-label="Documentos do modelo">
-            <p className="mb-1 text-xs text-muted-foreground">
-              {viewing.items.length} {viewing.items.length === 1 ? "documento" : "documentos"} · {required} {required === 1 ? "obrigatório" : "obrigatórios"}
-            </p>
+          <div aria-label="Documentos do modelo">
             <ol className="divide-y divide-border/60">
-              {viewing.items.map((item) => (
-                <li key={item.id} className="flex items-start justify-between gap-4 py-3.5">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground">{item.title}</p>
+              {viewing.items.map((item, index) => (
+                <li key={item.id} className="flex items-start gap-3.5 px-5 py-3 transition-colors duration-150 hover:bg-muted/25 motion-reduce:transition-none">
+                  <span
+                    className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold tabular-nums text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-medium text-foreground">{item.title}</p>
+                      <span
+                        className={
+                          item.required
+                            ? "inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
+                            : "inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+                        }
+                      >
+                        {item.required ? "Obrigatório" : "Opcional"}
+                      </span>
+                    </div>
                     {item.description ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{item.description}</p> : null}
                   </div>
-                  <span className={`shrink-0 pt-0.5 text-xs ${item.required ? "font-medium text-foreground" : "text-muted-foreground"}`}>{item.required ? "Obrigatório" : "Opcional"}</span>
                 </li>
               ))}
             </ol>
-            {viewing.notes ? <p className="mt-3 text-xs text-muted-foreground">Observações da revisão: {viewing.notes}</p> : null}
-          </section>
+            {viewing.notes ? (
+              <p className="border-t border-border/60 bg-muted/15 px-5 py-3 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">Observações da revisão:</span> {viewing.notes}
+              </p>
+            ) : null}
+          </div>
         ) : (
-          <p role="status" className="py-6 text-sm text-muted-foreground">
-            {manage ? "Este modelo ainda não tem documentos. Use Editar modelo para montar o checklist." : "Este modelo ainda não tem documentos publicados."}
-          </p>
+          <div role="status" className="px-4 py-4">
+            <SectionEmpty
+              compact
+              icon={ListChecks}
+              tone="blue"
+              title="Nenhum documento neste modelo"
+              description={manage ? "Use Editar modelo para montar o checklist desta natureza." : "Este modelo ainda não possui documentos publicados."}
+            />
+          </div>
         )}
 
         {template && template.revisions.length > 0 ? (
-          <Collapsible>
-            <CollapsibleTrigger className="group/rev flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground">
-              Histórico de revisões ({template.revisions.length})
-              <ChevronDown className="size-4 transition-transform duration-200 group-data-[panel-open]/rev:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <ul className="mt-2 flex flex-col gap-1.5 text-xs text-muted-foreground">
-                {[...template.revisions]
-                  .sort((a, b) => b.revision - a.revision)
-                  .map((entry) => (
-                    <li key={entry.revision}>
-                      Revisão {entry.revision}
-                      {entry.status === "RASCUNHO" ? " · rascunho" : entry.publishedAt ? ` · publicada em ${day(entry.publishedAt)}` : ""}
-                      {entry.isProposal ? " · proposta" : ""}
-                    </li>
-                  ))}
-              </ul>
-            </CollapsibleContent>
-          </Collapsible>
+          <div className="border-t border-border/70 bg-muted/20 px-5 py-3 dark:border-border">
+            <Collapsible>
+              <CollapsibleTrigger className="group/rev flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
+                <History className="size-3.5" aria-hidden="true" />
+                Histórico de revisões ({template.revisions.length})
+                <ChevronDown className="size-3.5 transition-transform duration-200 group-data-[panel-open]/rev:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <ul className="mt-2.5 flex flex-col gap-1.5 border-l-2 border-border pl-3 text-xs text-muted-foreground">
+                  {[...template.revisions]
+                    .sort((a, b) => b.revision - a.revision)
+                    .map((entry) => (
+                      <li key={entry.revision}>
+                        <span className="font-medium text-foreground">Revisão {entry.revision}</span>
+                        {entry.status === "RASCUNHO" ? " · rascunho" : entry.publishedAt ? ` · publicada em ${day(entry.publishedAt)}` : ""}
+                        {entry.isProposal ? " · proposta" : ""}
+                      </li>
+                    ))}
+                </ul>
+              </CollapsibleContent>
+            </Collapsible>
+          </div>
         ) : null}
-      </div>
+      </section>
 
       {editing && template ? <TemplateEditorDialog key={template.nature} template={template} onClose={() => setEditing(false)} onSaved={() => void reload()} /> : null}
     </div>

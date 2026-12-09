@@ -74,6 +74,7 @@ export function TemplateEditorDialog({
 
   const published = template.published;
   const origin = template.draft ? "do rascunho em edição" : published ? `da revisão ${published.revision}, publicada` : "de um modelo vazio";
+  const requiredCount = items.filter((item) => item.required).length;
 
   return (
     <Dialog open onOpenChange={(value) => (!value && !busy ? onClose() : undefined)}>
@@ -88,13 +89,23 @@ export function TemplateEditorDialog({
         />
 
         <EditDialogBody>
-          <p className="text-xs text-muted-foreground">Você está editando a partir {origin}.</p>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/30 px-3.5 py-2 text-xs text-muted-foreground">
+            <span>Editando a partir {origin}.</span>
+            <span className="font-medium text-foreground tabular-nums">
+              {items.length} {items.length === 1 ? "documento" : "documentos"} · {requiredCount} {requiredCount === 1 ? "obrigatório" : "obrigatórios"}
+            </span>
+          </div>
 
-          <ol className="flex flex-col divide-y divide-border/60">
+          <ol className="flex flex-col gap-3">
             {items.map((item, index) => (
-              <li key={item.key} className="flex flex-col gap-2.5 py-4 first:pt-1">
+              <li key={item.key} className="flex flex-col gap-2.5 rounded-xl border border-border/70 bg-muted/15 p-3.5">
                 <div className="flex items-center gap-2">
-                  <span className="w-5 shrink-0 text-xs text-muted-foreground tabular-nums" aria-hidden="true">{index + 1}</span>
+                  <span
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold tabular-nums text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    {index + 1}
+                  </span>
                   <Input
                     aria-label={`Título do documento ${index + 1}`}
                     value={item.title}
@@ -107,6 +118,17 @@ export function TemplateEditorDialog({
                       })
                     }
                   />
+                  <div className="flex shrink-0 items-center">
+                    <Button type="button" size="icon-sm" variant="ghost" className="text-muted-foreground" aria-label={`Mover o documento ${index + 1} para cima`} disabled={index === 0} onClick={() => move(index, -1)}>
+                      <ArrowUp aria-hidden="true" />
+                    </Button>
+                    <Button type="button" size="icon-sm" variant="ghost" className="text-muted-foreground" aria-label={`Mover o documento ${index + 1} para baixo`} disabled={index === items.length - 1} onClick={() => move(index, 1)}>
+                      <ArrowDown aria-hidden="true" />
+                    </Button>
+                    <Button type="button" size="icon-sm" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label={`Remover o documento ${index + 1}`} onClick={() => setItems((current) => current.filter((entry) => entry.key !== item.key))}>
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  </div>
                 </div>
                 <Textarea
                   aria-label={`Descrição do documento ${index + 1}`}
@@ -114,35 +136,24 @@ export function TemplateEditorDialog({
                   placeholder="Descrição (opcional)"
                   maxLength={1000}
                   rows={2}
-                  className="sm:ml-7 sm:w-[calc(100%-1.75rem)]"
+                  className="sm:ml-8 sm:w-[calc(100%-2rem)]"
                   onChange={(event) => update(item.key, { description: event.target.value })}
                 />
-                <div className="flex items-center justify-between gap-3 sm:ml-7">
-                  <label className="flex items-center gap-2 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 sm:ml-8">
+                  <label className="flex items-center gap-2 text-xs font-medium text-foreground">
                     <Checkbox checked={item.required} onCheckedChange={(value) => update(item.key, { required: value === true })} />
                     Obrigatório para homologar
                   </label>
-                <div className="flex shrink-0 items-center">
-                  <Button type="button" size="icon-sm" variant="ghost" className="text-muted-foreground" aria-label={`Mover o documento ${index + 1} para cima`} disabled={index === 0} onClick={() => move(index, -1)}>
-                    <ArrowUp aria-hidden="true" />
-                  </Button>
-                  <Button type="button" size="icon-sm" variant="ghost" className="text-muted-foreground" aria-label={`Mover o documento ${index + 1} para baixo`} disabled={index === items.length - 1} onClick={() => move(index, 1)}>
-                    <ArrowDown aria-hidden="true" />
-                  </Button>
-                  <Button type="button" size="icon-sm" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label={`Remover o documento ${index + 1}`} onClick={() => setItems((current) => current.filter((entry) => entry.key !== item.key))}>
-                    <Trash2 aria-hidden="true" />
-                  </Button>
-                </div>
-                </div>
-                <div className="sm:ml-7">
                   {item.existing ? (
-                    <span className="font-mono text-xs text-muted-foreground" title="Identificação do documento, preservada entre as revisões">{item.documentType}</span>
+                    <span className="rounded bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground" title="Identificação do documento, preservada entre as revisões">
+                      {item.documentType}
+                    </span>
                   ) : (
                     <Input
                       aria-label={`Identificação do documento ${index + 1}`}
                       value={item.documentType}
                       placeholder="IDENTIFICACAO"
-                      className="h-8 w-full font-mono text-xs sm:w-80"
+                      className="h-7 w-full font-mono text-xs sm:w-64"
                       onChange={(event) => update(item.key, { documentType: event.target.value.toUpperCase() })}
                     />
                   )}

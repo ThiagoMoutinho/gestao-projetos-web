@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { collectProjectDeliveries, deliveryStatus, deliveryTotals, filterDeliveries, filterHomologations, homologationCounts, homologationStage, type DeliveryLine, type DeliveryStatus } from "./deliveries-portfolio.ts";
+import {
+  collectProjectDeliveries,
+  deliveryLastActivity,
+  deliveryStatus,
+  deliveryTotals,
+  filterDeliveries,
+  filterHomologations,
+  homologationCounts,
+  homologationStage,
+  homologationValidators,
+  homologationWaitingDays,
+  type DeliveryLine,
+  type DeliveryStatus,
+} from "./deliveries-portfolio.ts";
 
 const line = (overrides: Partial<DeliveryLine>): DeliveryLine => ({
   id: "v1",
@@ -122,5 +135,46 @@ describe("Homologações e consulta por projeto", () => {
   it("lista fornecedores sem repetir e sem nomes vazios", () => {
     const members = { status: 200, data: [{ role: "FORNECEDOR", name: " Beta " }, { role: "GESTOR", name: "Ana" }, { role: "FORNECEDOR", name: "Beta" }, { role: "FORNECEDOR", name: " " }] };
     assert.deepEqual(collectProjectDeliveries({ id: "p", name: "P" }, { status: 200, data: [version] }, members).rows[0].suppliers, ["Beta"]);
+  });
+
+  it("calcula última atividade, validadores e tempo aguardando validação", () => {
+    assert.equal(
+      deliveryLastActivity({
+        createdAt: "2026-11-01T10:00:00Z",
+        items: [
+          { submittedAt: "2026-11-05T12:00:00Z", decidedAt: null },
+          { submittedAt: "2026-11-03T08:00:00Z", decidedAt: "2026-11-06T09:00:00Z" },
+        ],
+      }),
+      "2026-11-06T09:00:00Z",
+    );
+
+    assert.deepEqual(
+      homologationValidators({
+        defaultValidators: [{ name: "Carlos" }],
+        items: [{ status: "ENVIADO", validator: { name: "Beatriz" } }, { status: "ENVIADO", validator: { name: "Ana" } }],
+      }),
+      ["Ana", "Beatriz"],
+    );
+    assert.deepEqual(
+      homologationValidators({
+        defaultValidators: [{ name: "Carlos" }, { name: "Ana" }],
+        items: [{ status: "ENVIADO", validator: null }],
+      }),
+      ["Ana", "Carlos"],
+    );
+
+    assert.equal(
+      homologationWaitingDays(
+        [
+          { status: "APROVADO", submittedAt: "2026-11-01T00:00:00Z" },
+          { status: "ENVIADO", submittedAt: "2026-11-08T00:00:00Z" },
+          { status: "ENVIADO", submittedAt: "2026-11-05T00:00:00Z" },
+        ],
+        new Date("2026-11-10T12:00:00Z"),
+      ),
+      5,
+    );
+    assert.equal(homologationWaitingDays([{ status: "APROVADO", submittedAt: "2026-11-01T00:00:00Z" }]), null);
   });
 });
