@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleHelp, ExternalLink, FileText, Layers, Plus, Ticket as Ticket2 } from "lucide-react";
+import { CalendarClock, CircleHelp, ClipboardList, ExternalLink, FileText, Layers, Plus, Ticket as Ticket2 } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -78,14 +78,14 @@ function filterIconFor(value: EvidenceFilter): React.ComponentType<{ className?:
 
 function Ticket({ label, ticket }: { label: string; ticket: { ticketId: string; url: string | null } | null }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border/80 bg-muted/25 px-4 py-3 dark:border-border dark:bg-muted/20">
       <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Ticket2 className="size-3.5" aria-hidden="true" />
+        <Ticket2 className="size-3.5 shrink-0" aria-hidden="true" />
         {label}
       </dt>
-      <dd className="truncate text-base leading-snug font-semibold text-foreground">
+      <dd className="truncate text-sm leading-snug font-semibold tabular-nums text-foreground">
         {!ticket ? (
-          <span className="text-sm font-normal text-muted-foreground">Não informado</span>
+          <span className="font-normal text-muted-foreground">Não informado</span>
         ) : ticket.url ? (
           <a href={ticket.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline">
             GLPI #{ticket.ticketId} <ExternalLink className="size-3.5" aria-hidden="true" />
@@ -101,12 +101,12 @@ function Ticket({ label, ticket }: { label: string; ticket: { ticketId: string; 
 /** Ticket no cartão compacto (mantém o bloco suave do card; o sheet usa o Fact acima). */
 function TicketCard({ label, ticket }: { label: string; ticket: { ticketId: string; url: string | null } | null }) {
   return (
-    <div className="min-w-0 rounded-xl bg-muted/35 px-3.5 py-2.5 dark:bg-muted/20">
+    <div className="min-w-0 rounded-xl border border-border/70 bg-muted/25 px-3.5 py-2.5 dark:border-border dark:bg-muted/20">
       <dt className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <Ticket2 className="size-3.5" aria-hidden="true" />
+        <Ticket2 className="size-3.5 shrink-0" aria-hidden="true" />
         {label}
       </dt>
-      <dd className="mt-1.5 truncate text-sm font-semibold text-foreground">
+      <dd className="mt-1.5 truncate text-sm font-semibold tabular-nums text-foreground">
         {!ticket ? (
           <span className="font-normal text-muted-foreground">Não informado</span>
         ) : ticket.url ? (
@@ -304,14 +304,14 @@ export function EvidencesAndTickets({
     </dl>
   );
   const summary = [
-    { label: "Total", value: evidences.length },
-    { label: "Documentos", value: evidences.filter((item) => item.kind === "DOCUMENT").length },
-    { label: "Atas", value: evidences.filter((item) => item.kind === "MINUTES").length },
-    { label: "GLPI", value: evidences.filter((item) => item.kind === "GLPI_TICKET").length },
+    { label: "Total", value: evidences.length, icon: Layers },
+    { label: "Documentos", value: evidences.filter((item) => item.kind === "DOCUMENT").length, icon: FileText },
+    { label: "Atas", value: evidences.filter((item) => item.kind === "MINUTES").length, icon: ClipboardList },
+    { label: "GLPI", value: evidences.filter((item) => item.kind === "GLPI_TICKET").length, icon: Ticket2 },
   ];
 
   const list = (items: OverviewEvidence[], comfortable = false) => (
-    <ul className="flex flex-col divide-y divide-border/70 dark:divide-border">
+    <ul className={cn("flex flex-col", comfortable ? "gap-3" : "gap-2")}>
       {items.map((evidence) => {
         const origin = originOf(evidence, origins);
         const title = evidenceDisplayTitle(evidence);
@@ -320,30 +320,51 @@ export function EvidencesAndTickets({
           <li
             key={evidence.id}
             data-cut-unit
-            className={cn("flex items-start gap-3", comfortable ? "gap-4 py-5 first:pt-0 last:pb-0" : "py-3")}
+            data-cut-end
+            className={cn(
+              "flex items-start rounded-xl border",
+              comfortable
+                ? "gap-3 border-border/80 bg-card px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.03)] dark:border-border dark:shadow-none"
+                : "gap-2.5 border-border/70 bg-muted/20 px-3 py-2.5 transition-colors hover:bg-muted/35 dark:border-border dark:bg-muted/15 dark:hover:bg-muted/25",
+            )}
           >
             <span
               className={cn(
-                "flex shrink-0 items-center justify-center ring-1 ring-inset",
-                comfortable ? "size-9 rounded-full" : "size-9 rounded-xl",
+                "flex size-9 shrink-0 items-center justify-center ring-1 ring-inset",
+                comfortable ? "mt-0.5 rounded-full" : "rounded-xl",
                 KIND_TONE[toneKey] ?? KIND_TONE.UNCLASSIFIED,
               )}
               aria-hidden="true"
             >
               <EvidenceKindIcon kind={evidence.kind} className="size-4" />
             </span>
-            <div className={cn("min-w-0 flex-1", comfortable ? "space-y-1.5 pt-0.5" : "space-y-1")}>
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-sm leading-snug font-semibold break-words text-foreground">{title}</p>
-                <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+            <div className={cn("min-w-0 flex-1", comfortable ? "space-y-1.5" : "space-y-1")}>
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <p className={cn("min-w-0 leading-snug font-semibold break-words text-foreground", comfortable ? "text-sm" : "text-[13px]")}>
+                  {title}
+                </p>
+                <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                   {evidenceKindLabel(evidence.kind)}
                 </span>
               </div>
-              <p className={cn("leading-relaxed text-muted-foreground", comfortable ? "text-[13px]" : "text-xs line-clamp-2")}>
-                Enviada em {stamp(evidence.createdAt)}
-                {evidence.ticketNumber ? ` · GLPI #${evidence.ticketNumber}` : ""}
-                {origin ? ` · Vinculado a: ${origin}` : ""}
-              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1 tabular-nums">
+                  <CalendarClock className="size-3 shrink-0" aria-hidden="true" />
+                  Enviada em {stamp(evidence.createdAt)}
+                </span>
+                {evidence.ticketNumber ? (
+                  <span className="inline-flex items-center gap-1 tabular-nums">
+                    <Ticket2 className="size-3 shrink-0" aria-hidden="true" />
+                    GLPI #{evidence.ticketNumber}
+                  </span>
+                ) : null}
+                {origin ? (
+                  <span className="inline-flex min-w-0 items-center gap-1">
+                    <Layers className="size-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{origin}</span>
+                  </span>
+                ) : null}
+              </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
                 <a
                   href={evidence.url}
@@ -409,12 +430,17 @@ export function EvidencesAndTickets({
                 title="Chamados"
                 caption="Vínculos de abertura e acompanhamento no GLPI."
               >
-                <dl className="grid gap-x-6 gap-y-4 rounded-xl bg-muted/40 px-5 py-4 dark:bg-muted/25 sm:grid-cols-2">
+                <dl className="grid gap-3 sm:grid-cols-2">
                   <Ticket label="Chamado de origem" ticket={data.origin.glpiTicket} />
                   <Ticket label="Chamado do PMO" ticket={data.origin.pmoGlpiTicket} />
                 </dl>
               </DrawerCard>
-              <DrawerCard icon={FileText} title="Evidências" aside={<DrawerCount value={visible.length} />}>
+              <DrawerCard
+                icon={FileText}
+                title="Evidências"
+                caption="Documentos, atas e vínculos registrados no projeto."
+                aside={<DrawerCount value={visible.length} />}
+              >
                 {visible.length === 0 ? (
                   <DrawerEmpty>{evidences.length === 0 ? "Nenhuma evidência registrada no projeto." : "Nenhuma evidência neste filtro."}</DrawerEmpty>
                 ) : (
@@ -444,14 +470,20 @@ export function EvidencesAndTickets({
             <ul
               data-cut-unit
               aria-label="Resumo de evidências"
-              className="grid shrink-0 grid-cols-4 overflow-hidden rounded-xl bg-muted/35 dark:bg-muted/20"
+              className="grid shrink-0 grid-cols-4 overflow-hidden rounded-xl border border-border/70 bg-muted/25 dark:border-border dark:bg-muted/20"
             >
-              {summary.map((item, index) => (
-                <li key={item.label} className={cn("flex flex-col gap-1 px-2.5 py-2.5", index > 0 && "border-l border-border/50 dark:border-border")}>
-                  <span className="text-lg leading-none font-semibold tabular-nums text-foreground">{item.value}</span>
-                  <span className="text-[10px] leading-tight text-muted-foreground">{item.label}</span>
-                </li>
-              ))}
+              {summary.map((item, index) => {
+                const SummaryIcon = item.icon;
+                return (
+                  <li key={item.label} className={cn("flex flex-col gap-1 px-3 py-2.5", index > 0 && "border-l border-border/50 dark:border-border")}>
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-lg leading-none font-semibold tabular-nums text-foreground">{item.value}</span>
+                      <SummaryIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    </div>
+                    <span className="text-[11px] leading-tight text-muted-foreground">{item.label}</span>
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
           <div data-cut-unit className="shrink-0">
