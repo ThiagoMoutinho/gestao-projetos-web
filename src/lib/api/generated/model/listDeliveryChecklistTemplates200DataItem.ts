@@ -11,7 +11,7 @@ import type { ListDeliveryChecklistTemplates200DataItemPublished } from './listD
 import type { ListDeliveryChecklistTemplates200DataItemRevisionsItem } from './listDeliveryChecklistTemplates200DataItemRevisionsItem.ts';
 
 export type ListDeliveryChecklistTemplates200DataItem = {
-  /** SISTEMAS, INFRAESTRUTURA ou PROCESSOS. */
+  /** SISTEMAS, INFRAESTRUTURA, SEGURANCA, GOVERNANCA ou PROCESSOS (legado, somente leitura). */
   nature: ListDeliveryChecklistTemplates200DataItemNature;
   name: string;
   /**

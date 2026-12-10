@@ -7,7 +7,7 @@
  */
 
 /**
- * SISTEMAS, INFRAESTRUTURA ou PROCESSOS.
+ * SISTEMAS, INFRAESTRUTURA, SEGURANCA, GOVERNANCA ou PROCESSOS (legado, somente leitura).
  */
 export type RejectDeliveryItem200Nature = typeof RejectDeliveryItem200Nature[keyof typeof RejectDeliveryItem200Nature];
 
@@ -15,5 +15,7 @@ export type RejectDeliveryItem200Nature = typeof RejectDeliveryItem200Nature[key
 export const RejectDeliveryItem200Nature = {
   SISTEMAS: 'SISTEMAS',
   INFRAESTRUTURA: 'INFRAESTRUTURA',
+  SEGURANCA: 'SEGURANCA',
+  GOVERNANCA: 'GOVERNANCA',
   PROCESSOS: 'PROCESSOS',
 } as const;

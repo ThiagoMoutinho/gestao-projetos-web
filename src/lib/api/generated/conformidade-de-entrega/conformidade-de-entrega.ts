@@ -190,7 +190,7 @@ export type saveDeliveryChecklistDraftResponseError = (saveDeliveryChecklistDraf
 
 export type saveDeliveryChecklistDraftResponse = (saveDeliveryChecklistDraftResponseSuccess | saveDeliveryChecklistDraftResponseError)
 
-export const getSaveDeliveryChecklistDraftUrl = (nature: 'SISTEMAS' | 'INFRAESTRUTURA' | 'PROCESSOS',) => {
+export const getSaveDeliveryChecklistDraftUrl = (nature: 'SISTEMAS' | 'INFRAESTRUTURA' | 'SEGURANCA' | 'GOVERNANCA',) => {
 
 
 
@@ -201,7 +201,7 @@ export const getSaveDeliveryChecklistDraftUrl = (nature: 'SISTEMAS' | 'INFRAESTR
 /**
  * @summary Cria ou substitui o rascunho do modelo (ADMIN e PMO)
  */
-export const saveDeliveryChecklistDraft = async (nature: 'SISTEMAS' | 'INFRAESTRUTURA' | 'PROCESSOS',
+export const saveDeliveryChecklistDraft = async (nature: 'SISTEMAS' | 'INFRAESTRUTURA' | 'SEGURANCA' | 'GOVERNANCA',
     saveDeliveryChecklistDraftBody: SaveDeliveryChecklistDraftBody, options?: Parameters<typeof apiFetcher>[1]): Promise<saveDeliveryChecklistDraftResponse> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
@@ -267,7 +267,7 @@ export type publishDeliveryChecklistDraftResponseError = (publishDeliveryCheckli
 
 export type publishDeliveryChecklistDraftResponse = (publishDeliveryChecklistDraftResponseSuccess | publishDeliveryChecklistDraftResponseError)
 
-export const getPublishDeliveryChecklistDraftUrl = (nature: 'SISTEMAS' | 'INFRAESTRUTURA' | 'PROCESSOS',) => {
+export const getPublishDeliveryChecklistDraftUrl = (nature: 'SISTEMAS' | 'INFRAESTRUTURA' | 'SEGURANCA' | 'GOVERNANCA',) => {
 
 
 
@@ -278,7 +278,7 @@ export const getPublishDeliveryChecklistDraftUrl = (nature: 'SISTEMAS' | 'INFRAE
 /**
  * @summary Publica o rascunho como nova revisão do modelo (ADMIN e PMO)
  */
-export const publishDeliveryChecklistDraft = async (nature: 'SISTEMAS' | 'INFRAESTRUTURA' | 'PROCESSOS', options?: Parameters<typeof apiFetcher>[1]): Promise<publishDeliveryChecklistDraftResponse> => {
+export const publishDeliveryChecklistDraft = async (nature: 'SISTEMAS' | 'INFRAESTRUTURA' | 'SEGURANCA' | 'GOVERNANCA', options?: Parameters<typeof apiFetcher>[1]): Promise<publishDeliveryChecklistDraftResponse> => {
 
   return apiFetcher<publishDeliveryChecklistDraftResponse>(getPublishDeliveryChecklistDraftUrl(nature),
   {

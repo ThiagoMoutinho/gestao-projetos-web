@@ -7,7 +7,7 @@
  */
 
 /**
- * SISTEMAS, INFRAESTRUTURA ou PROCESSOS.
+ * SISTEMAS, INFRAESTRUTURA, SEGURANCA, GOVERNANCA ou PROCESSOS (legado, somente leitura).
  */
 export type GetDeliveryVersion200Nature = typeof GetDeliveryVersion200Nature[keyof typeof GetDeliveryVersion200Nature];
 
@@ -15,5 +15,7 @@ export type GetDeliveryVersion200Nature = typeof GetDeliveryVersion200Nature[key
 export const GetDeliveryVersion200Nature = {
   SISTEMAS: 'SISTEMAS',
   INFRAESTRUTURA: 'INFRAESTRUTURA',
+  SEGURANCA: 'SEGURANCA',
+  GOVERNANCA: 'GOVERNANCA',
   PROCESSOS: 'PROCESSOS',
 } as const;

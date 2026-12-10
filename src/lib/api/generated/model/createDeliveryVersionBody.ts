@@ -13,7 +13,7 @@ export type CreateDeliveryVersionBody = {
      * @pattern ^[0-9]+(\.[0-9]+){0,2}$
      */
   versionLabel: string;
-  /** SISTEMAS, INFRAESTRUTURA ou PROCESSOS. */
+  /** SISTEMAS, INFRAESTRUTURA, SEGURANCA ou GOVERNANCA. */
   nature: CreateDeliveryVersionBodyNature;
   /**
      * @maxLength 2000

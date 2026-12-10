@@ -7,7 +7,7 @@
  */
 
 /**
- * SISTEMAS, INFRAESTRUTURA ou PROCESSOS.
+ * SISTEMAS, INFRAESTRUTURA, SEGURANCA, GOVERNANCA ou PROCESSOS (legado, somente leitura).
  */
 export type AssignDeliveryItemValidator200Nature = typeof AssignDeliveryItemValidator200Nature[keyof typeof AssignDeliveryItemValidator200Nature];
 
@@ -15,5 +15,7 @@ export type AssignDeliveryItemValidator200Nature = typeof AssignDeliveryItemVali
 export const AssignDeliveryItemValidator200Nature = {
   SISTEMAS: 'SISTEMAS',
   INFRAESTRUTURA: 'INFRAESTRUTURA',
+  SEGURANCA: 'SEGURANCA',
+  GOVERNANCA: 'GOVERNANCA',
   PROCESSOS: 'PROCESSOS',
 } as const;

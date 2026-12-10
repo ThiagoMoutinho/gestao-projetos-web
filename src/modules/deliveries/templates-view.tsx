@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Code2, FileCheck2, FileText, History, ListChecks, Pencil, Server, Workflow } from "lucide-react";
+import { ChevronDown, Code2, FileCheck2, FileText, History, Landmark, ListChecks, Pencil, Server, ShieldCheck, Workflow } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { PageLoadError } from "@/components/page-load-error";
@@ -15,8 +15,9 @@ import { OVERVIEW_CARD, SectionEmpty } from "@/modules/projects/overview-panel";
 
 import { TemplateEditorDialog, type ChecklistTemplate } from "./template-editor-dialog";
 
-const SHORT: Record<Nature, string> = { SISTEMAS: "Sistemas", INFRAESTRUTURA: "Infraestrutura", PROCESSOS: "Processos" };
-const NATURE_ICON: Record<Nature, typeof Code2> = { SISTEMAS: Code2, INFRAESTRUTURA: Server, PROCESSOS: Workflow };
+/** Rótulo curto das abas. PROCESSOS (legado) não tem aba: só existe no histórico. */
+const SHORT: Record<Nature, string> = { SISTEMAS: "Sistemas", INFRAESTRUTURA: "Infraestrutura", SEGURANCA: "Segurança", GOVERNANCA: "Governança", PROCESSOS: "Processos" };
+const NATURE_ICON: Record<Nature, typeof Code2> = { SISTEMAS: Code2, INFRAESTRUTURA: Server, SEGURANCA: ShieldCheck, GOVERNANCA: Landmark, PROCESSOS: Workflow };
 
 type State = { status: "loading" } | { status: "ready"; templates: ChecklistTemplate[] } | { status: "error" };
 
@@ -26,7 +27,7 @@ const day = (value: string | null) => {
 };
 
 /**
- * Aba Modelos de checklist: um modelo por natureza (Sistemas, Infraestrutura e Processos), com a revisão publicada, o rascunho (só para
+ * Aba Modelos de checklist: um modelo por natureza em uso (Sistemas, Infraestrutura, Segurança e Governança), com a revisão publicada, o rascunho (só para
  * quem gerencia) e o histórico de revisões. Dados e regras são os da Conformidade de Entrega: a lista vem do mesmo endpoint e a edição
  * usa o mesmo salvar/publicar. Ver é liberado a todos; editar, só a ADMIN e PMO (a API repete a regra).
  */

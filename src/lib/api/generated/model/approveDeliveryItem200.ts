@@ -15,7 +15,7 @@ export type ApproveDeliveryItem200 = {
   id: string;
   /** Versão lógica do produto (1.0, 1.1, 2.0); não é a rodada de avaliação. */
   versionLabel: string;
-  /** SISTEMAS, INFRAESTRUTURA ou PROCESSOS. */
+  /** SISTEMAS, INFRAESTRUTURA, SEGURANCA, GOVERNANCA ou PROCESSOS (legado, somente leitura). */
   nature: ApproveDeliveryItem200Nature;
   /**
      * Revisão do modelo cujos itens foram copiados para a versão.

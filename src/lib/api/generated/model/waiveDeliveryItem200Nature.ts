@@ -7,7 +7,7 @@
  */
 
 /**
- * SISTEMAS, INFRAESTRUTURA ou PROCESSOS.
+ * SISTEMAS, INFRAESTRUTURA, SEGURANCA, GOVERNANCA ou PROCESSOS (legado, somente leitura).
  */
 export type WaiveDeliveryItem200Nature = typeof WaiveDeliveryItem200Nature[keyof typeof WaiveDeliveryItem200Nature];
 
@@ -15,5 +15,7 @@ export type WaiveDeliveryItem200Nature = typeof WaiveDeliveryItem200Nature[keyof
 export const WaiveDeliveryItem200Nature = {
   SISTEMAS: 'SISTEMAS',
   INFRAESTRUTURA: 'INFRAESTRUTURA',
+  SEGURANCA: 'SEGURANCA',
+  GOVERNANCA: 'GOVERNANCA',
   PROCESSOS: 'PROCESSOS',
 } as const;

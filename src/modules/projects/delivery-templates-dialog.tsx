@@ -28,7 +28,7 @@ import {
   suggestDocumentType,
   toDraftItems,
   type DraftItem,
-  type Nature,
+  type WritableNature,
 } from "./delivery-compliance";
 import { useAction } from "./institutional-shared";
 
@@ -37,12 +37,12 @@ type State = { status: "loading" } | { status: "ready"; templates: Template[] } 
 
 /**
  * Modelos de checklist por natureza (ADMIN e PMO). Edita o rascunho a partir da revisão publicada e publica uma nova
- * revisão: versões de entrega já criadas guardam a cópia do checklist e nunca mudam. Modelos de Infraestrutura e de
- * Processos são propostas até a CTIN validar (marcar a validação ao salvar retira a marca de proposta).
+ * revisão: versões de entrega já criadas guardam a cópia do checklist e nunca mudam. Modelos de Infraestrutura, Segurança e
+ * Governança são propostas até a CTIN validar (marcar a validação ao salvar retira a marca de proposta).
  */
 export function DeliveryTemplatesDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [state, setState] = useState<State>({ status: "loading" });
-  const [nature, setNature] = useState<Nature>("SISTEMAS");
+  const [nature, setNature] = useState<WritableNature>("SISTEMAS");
   const [items, setItems] = useState<DraftItem[]>([]);
   const [notes, setNotes] = useState("");
   const [ctinValidated, setCtinValidated] = useState(false);
@@ -120,7 +120,7 @@ export function DeliveryTemplatesDialog({ open, onClose }: { open: boolean; onCl
           <>
             <div className="flex flex-col gap-1.5">
               <Label>Natureza</Label>
-              <OptionCombobox label="Natureza" value={nature} onChange={(value) => setNature(value as Nature)} options={NATURES.map((value) => ({ value, label: NATURE_LABEL[value] }))} />
+              <OptionCombobox label="Natureza" value={nature} onChange={(value) => setNature(value as WritableNature)} options={NATURES.map((value) => ({ value, label: NATURE_LABEL[value] }))} />
             </div>
             <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               {published ? <>Revisão publicada: {published.revision}</> : "Nenhuma revisão publicada."}

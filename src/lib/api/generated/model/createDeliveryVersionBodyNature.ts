@@ -7,7 +7,7 @@
  */
 
 /**
- * SISTEMAS, INFRAESTRUTURA ou PROCESSOS.
+ * SISTEMAS, INFRAESTRUTURA, SEGURANCA ou GOVERNANCA.
  */
 export type CreateDeliveryVersionBodyNature = typeof CreateDeliveryVersionBodyNature[keyof typeof CreateDeliveryVersionBodyNature];
 
@@ -15,5 +15,6 @@ export type CreateDeliveryVersionBodyNature = typeof CreateDeliveryVersionBodyNa
 export const CreateDeliveryVersionBodyNature = {
   SISTEMAS: 'SISTEMAS',
   INFRAESTRUTURA: 'INFRAESTRUTURA',
-  PROCESSOS: 'PROCESSOS',
+  SEGURANCA: 'SEGURANCA',
+  GOVERNANCA: 'GOVERNANCA',
 } as const;

@@ -50,6 +50,7 @@ import {
   type EvidenceKind,
   type Nature,
   type Tone,
+  type WritableNature,
   validatorCandidates,
   type ViewerAccess,
 } from "./delivery-compliance";
@@ -367,7 +368,7 @@ function ItemRow({ item, access, closed, busy, onAct, onApprove, oversight }: { 
 
 function NewVersionDialog({ open, projectId, onClose, onDone }: { open: boolean; projectId: string; onClose: () => void; onDone: () => void }) {
   const [label, setLabel] = useState("");
-  const [nature, setNature] = useState<Nature>("SISTEMAS");
+  const [nature, setNature] = useState<WritableNature>("SISTEMAS");
   const [notes, setNotes] = useState("");
   const [touched, setTouched] = useState(false);
   const { busy, run } = useAction(() => {
@@ -404,7 +405,7 @@ function NewVersionDialog({ open, projectId, onClose, onDone }: { open: boolean;
           </div>
           <div className="flex flex-col gap-1.5">
             <Label>Natureza</Label>
-            <OptionCombobox label="Natureza" value={nature} onChange={(value) => setNature(value as Nature)} options={NATURES.map((value) => ({ value, label: NATURE_LABEL[value] }))} />
+            <OptionCombobox label="Natureza" value={nature} onChange={(value) => setNature(value as WritableNature)} options={NATURES.map((value) => ({ value, label: NATURE_LABEL[value] }))} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="delivery-version-notes">Observações (opcional)</Label>

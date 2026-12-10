@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { publishDeliveryChecklistDraft, saveDeliveryChecklistDraft } from "@/lib/api/generated/conformidade-de-entrega/conformidade-de-entrega";
 import type { ListDeliveryChecklistTemplates200DataItem } from "@/lib/api/generated/model/listDeliveryChecklistTemplates200DataItem";
-import { draftError, draftPayload, NATURE_LABEL, suggestDocumentType, toDraftItems, type DraftItem } from "@/modules/projects/delivery-compliance";
+import { draftError, draftPayload, isWritableNature, NATURE_LABEL, suggestDocumentType, toDraftItems, type DraftItem } from "@/modules/projects/delivery-compliance";
 import { useAction } from "@/modules/projects/institutional-shared";
 
 export type ChecklistTemplate = ListDeliveryChecklistTemplates200DataItem;
@@ -57,12 +57,15 @@ export function TemplateEditorDialog({
   async function save(publish: boolean) {
     setTouched(true);
     if (error) return;
+    // Só naturezas em uso aceitam escrita (PROCESSOS é legado e a API recusa).
+    const nature = template.nature;
+    if (!isWritableNature(nature)) return;
     const done = await run(
       async () => {
-        const saved = await saveDeliveryChecklistDraft(template.nature, draftPayload(items, notes, ctinValidated));
+        const saved = await saveDeliveryChecklistDraft(nature, draftPayload(items, notes, ctinValidated));
         if (saved.status !== 200) throw new Error("save");
         if (publish) {
-          const published = await publishDeliveryChecklistDraft(template.nature);
+          const published = await publishDeliveryChecklistDraft(nature);
           if (published.status !== 200) throw new Error("publish");
         }
       },

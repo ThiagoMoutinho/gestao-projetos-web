@@ -7,7 +7,7 @@
  */
 
 /**
- * SISTEMAS, INFRAESTRUTURA ou PROCESSOS.
+ * SISTEMAS, INFRAESTRUTURA, SEGURANCA, GOVERNANCA ou PROCESSOS (legado, somente leitura).
  */
 export type ListDeliveryChecklistTemplates200DataItemNature = typeof ListDeliveryChecklistTemplates200DataItemNature[keyof typeof ListDeliveryChecklistTemplates200DataItemNature];
 
@@ -15,5 +15,7 @@ export type ListDeliveryChecklistTemplates200DataItemNature = typeof ListDeliver
 export const ListDeliveryChecklistTemplates200DataItemNature = {
   SISTEMAS: 'SISTEMAS',
   INFRAESTRUTURA: 'INFRAESTRUTURA',
+  SEGURANCA: 'SEGURANCA',
+  GOVERNANCA: 'GOVERNANCA',
   PROCESSOS: 'PROCESSOS',
 } as const;

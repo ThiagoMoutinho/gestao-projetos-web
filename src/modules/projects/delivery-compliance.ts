@@ -2,16 +2,23 @@
 
 export type ItemStatus = "PENDENTE" | "ENVIADO" | "APROVADO" | "REJEITADO" | "DISPENSADO";
 export type EvidenceKind = "SHAREPOINT" | "GITLAB_TAG" | "GITLAB_RELEASE" | "OUTRO";
-export type Nature = "SISTEMAS" | "INFRAESTRUTURA" | "PROCESSOS";
+/** Todas as naturezas gravadas. PROCESSOS é legado: aparece só no histórico, nunca em novas entregas ou modelos. */
+export type Nature = "SISTEMAS" | "INFRAESTRUTURA" | "SEGURANCA" | "GOVERNANCA" | "PROCESSOS";
 export type Tone = "neutral" | "success" | "warning" | "danger" | "info";
 
 export const NATURE_LABEL: Record<Nature, string> = {
   SISTEMAS: "Sistemas e desenvolvimento de software",
   INFRAESTRUTURA: "Infraestrutura e tecnologia",
+  SEGURANCA: "Segurança",
+  GOVERNANCA: "Governança",
   PROCESSOS: "Processos e serviços",
 };
 
-export const NATURES: Nature[] = ["SISTEMAS", "INFRAESTRUTURA", "PROCESSOS"];
+/** Naturezas em uso (modelos editáveis e criação de entregas). Espelha `WRITABLE_DELIVERY_NATURES` da API. */
+export type WritableNature = Exclude<Nature, "PROCESSOS">;
+export const NATURES: WritableNature[] = ["SISTEMAS", "INFRAESTRUTURA", "SEGURANCA", "GOVERNANCA"];
+
+export const isWritableNature = (value: string): value is WritableNature => (NATURES as string[]).includes(value);
 
 export const ITEM_STATUS: Record<ItemStatus, { label: string; tone: Tone; hint: string }> = {
   PENDENTE: { label: "Pendente", tone: "neutral", hint: "Documento ainda não enviado." },
