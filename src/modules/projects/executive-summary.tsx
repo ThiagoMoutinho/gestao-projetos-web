@@ -5,6 +5,7 @@ import {
   Ban,
   CalendarClock,
   CalendarDays,
+  CalendarRange,
   Check,
   ChevronDown,
   CircleCheck,
@@ -18,10 +19,13 @@ import {
   Info,
   Layers,
   LayoutDashboard,
+  Lock,
+  MessageSquareText,
   OctagonAlert,
   PackageCheck,
   Plus,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
   TrendingUp,
   TriangleAlert,
@@ -341,10 +345,123 @@ function MovementsList({ data, comfortable = false }: { data: Indicators; comfor
   );
 }
 
-function validationText(item: ValidationItem) {
-  const who = item.validatedByName ?? "PMO";
-  const kind = item.kind === "EXTRAORDINARY" ? "Validação extraordinária" : "Validação regular";
-  return `${kind} por ${who} em ${REFERENCE.format(new Date(item.validatedAt))} · ciclo ${cycleDay(item.cycleStart)} a ${cycleDay(item.cycleEnd)}${item.unchanged ? " · sem alterações" : ""}`;
+/** Ícone e tom de cada tipo de validação (tokens de status do sistema, como nas movimentações). */
+const VALIDATION_VISUAL = {
+  regular: { icon: BadgeCheck, title: "Validação regular", tone: "bg-status-done-soft text-status-done-ink ring-status-done/25" },
+  extraordinary: { icon: ShieldAlert, title: "Validação extraordinária", tone: "bg-status-attention-soft text-status-attention-ink ring-status-attention/25" },
+} as const;
+
+type ValidationDetail = { id: string; data: GetExecutiveSummaryValidation200 } | "error" | null;
+
+/**
+ * Registro de uma validação no histórico: cartão expansível com ícone por tipo, título em destaque,
+ * responsável, data, ciclo e prévia da observação. Ao expandir, mostra a observação completa e o snapshot (somente leitura).
+ */
+function ValidationEntry({
+  item,
+  latest,
+  expanded,
+  detail,
+  onToggle,
+}: {
+  item: ValidationItem;
+  latest: boolean;
+  expanded: boolean;
+  detail: ValidationDetail;
+  onToggle: () => void;
+}) {
+  const visual = item.kind === "EXTRAORDINARY" ? VALIDATION_VISUAL.extraordinary : VALIDATION_VISUAL.regular;
+  const Icon = visual.icon;
+  const loaded = detail !== null && detail !== "error" && detail.id === item.id ? detail.data : null;
+
+  return (
+    <div
+      className={cn(
+        "overflow-hidden rounded-xl border transition-colors duration-150 motion-reduce:transition-none",
+        expanded
+          ? "border-primary/30 bg-card shadow-xs"
+          : "border-border/70 bg-card hover:border-border hover:bg-muted/20 dark:border-border",
+      )}
+    >
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={onToggle}
+        className="flex w-full items-start gap-3.5 px-4 py-3.5 text-left focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
+      >
+        <span className={cn("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-inset", visual.tone)} aria-hidden="true">
+          <Icon className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="text-sm leading-snug font-semibold text-foreground">{visual.title}</p>
+            {latest ? (
+              <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">Mais recente</span>
+            ) : null}
+            {item.unchanged ? (
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Sem alterações</span>
+            ) : null}
+          </div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 font-medium text-foreground/85">
+              <UserRound className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              {item.validatedByName ?? "PMO"}
+            </span>
+            <time dateTime={item.validatedAt} className="inline-flex items-center gap-1 tabular-nums">
+              <Clock className="size-3" aria-hidden="true" />
+              {REFERENCE.format(new Date(item.validatedAt))}
+            </time>
+            <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-2 py-0.5 text-[11px] font-medium text-foreground/80">
+              <CalendarRange className="size-3 text-muted-foreground" aria-hidden="true" />
+              Ciclo {cycleDay(item.cycleStart)} a {cycleDay(item.cycleEnd)}
+            </span>
+          </div>
+          {!expanded && item.observation ? (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <MessageSquareText className="size-3 shrink-0" aria-hidden="true" />
+              <span className="line-clamp-1">{item.observation}</span>
+            </p>
+          ) : null}
+        </div>
+        <span
+          className={cn(
+            "mt-1 flex size-7 shrink-0 items-center justify-center rounded-full transition-colors duration-150 motion-reduce:transition-none",
+            expanded ? "bg-primary/10 text-primary" : "text-muted-foreground",
+          )}
+          aria-hidden="true"
+        >
+          <ChevronDown className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-180")} />
+        </span>
+      </button>
+      <Presence open={expanded}>
+        <div className="flex flex-col gap-3.5 border-t border-border/60 bg-muted/25 px-4 py-3.5 dark:bg-muted/15">
+          {item.observation ? (
+            <div className="flex items-start gap-2.5 rounded-lg border-l-2 border-primary/50 bg-card px-3 py-2.5 shadow-2xs ring-1 ring-border/60">
+              <MessageSquareText className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">Observação</p>
+                <p className="mt-0.5 text-xs leading-relaxed break-words text-foreground/90">{item.observation}</p>
+              </div>
+            </div>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              <Lock className="size-3" aria-hidden="true" />
+              Registro oficial · somente leitura
+            </span>
+            {loaded ? <span className="tabular-nums">Dados de {REFERENCE.format(new Date(loaded.snapshot.generatedAt))}</span> : null}
+          </div>
+          {detail === "error" ? (
+            <DrawerEmpty>Não foi possível abrir o registro.</DrawerEmpty>
+          ) : loaded ? (
+            <SummaryContent data={loaded.snapshot} />
+          ) : (
+            <Skeleton className="h-20 w-full rounded-lg" />
+          )}
+        </div>
+      </Presence>
+    </div>
+  );
 }
 
 /** Detalhes estruturados da situação (expansível no cartão; preserva todos os campos da API). */
@@ -696,8 +813,11 @@ function SummaryDrawerContent({
           </DrawerCard>
         ) : null}
         {tab === "validacoes" ? (
-          <DrawerCard icon={ShieldCheck} title="Histórico de validações">
-            <p className="mb-4 text-xs text-muted-foreground">Registros oficiais do PMO. Cada linha resume a validação; abra para ver o snapshot completo.</p>
+          <DrawerCard
+            icon={ShieldCheck}
+            title="Histórico de validações"
+            caption="Registros oficiais do PMO. Abra uma validação para consultar o snapshot completo."
+          >
             <History projectId={projectId} open refreshKey={refreshKey} />
           </DrawerCard>
         ) : null}
@@ -853,47 +973,42 @@ function History({ projectId, open, refreshKey }: { projectId: string; open: boo
     return null;
   }
   if (state.status === "idle" || state.status === "loading") {
-    return <Skeleton className="h-10 w-full" />;
+    return (
+      <ul aria-busy="true" aria-label="Carregando histórico de validações" className="flex flex-col gap-2.5">
+        {[0, 1, 2].map((index) => (
+          <li key={index} className="flex items-start gap-3.5 rounded-xl border border-border/70 bg-card px-4 py-3.5">
+            <Skeleton className="size-9 shrink-0 rounded-full" />
+            <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
+              <Skeleton className="h-4 w-2/5" />
+              <Skeleton className="h-3 w-3/4" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
   }
   if (state.status === "error") {
-    return <p className="text-xs text-muted-foreground">Não foi possível consultar o histórico de validações.</p>;
+    return <DrawerEmpty>Não foi possível consultar o histórico de validações.</DrawerEmpty>;
   }
   if (state.items.length === 0) {
-    return <p className="text-xs text-muted-foreground">Nenhuma validação registrada até o momento.</p>;
+    return <DrawerEmpty>Nenhuma validação registrada até o momento.</DrawerEmpty>;
   }
   return (
-    <ul className="flex flex-col divide-y divide-border/60 dark:divide-border">
-      {state.items.map((item) => {
+    <ul className="flex flex-col gap-2.5">
+      {state.items.map((item, index) => {
         const expanded = opened === item.id;
         return (
-          <li key={item.id} className="py-3 first:pt-0 last:pb-0">
-            <button
-              type="button"
-              aria-expanded={expanded}
-              onClick={() => {
+          <li key={item.id}>
+            <ValidationEntry
+              item={item}
+              latest={index === 0}
+              expanded={expanded}
+              detail={detail}
+              onToggle={() => {
                 setDetail(null);
                 setOpened(expanded ? null : item.id);
               }}
-              className="flex w-full items-center justify-between gap-3 text-left text-xs focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
-              <span className="min-w-0 truncate font-medium text-foreground">{validationText(item)}</span>
-              <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-180")} aria-hidden="true" />
-            </button>
-            <Presence open={expanded}>
-              <div className="mt-3 flex flex-col gap-3 rounded-xl border border-dashed border-border/70 bg-muted/30 p-3.5 dark:bg-muted/20">
-                {item.observation ? <p className="text-xs leading-relaxed break-words text-muted-foreground">Observação: {item.observation}</p> : null}
-                <p className="text-[11px] font-semibold text-muted-foreground">
-                  Registro oficial (somente leitura) · dados de {detail && detail !== "error" && detail.id === item.id ? REFERENCE.format(new Date(detail.data.snapshot.generatedAt)) : "…"}
-                </p>
-                {detail === "error" ? (
-                  <p className="text-xs text-muted-foreground">Não foi possível abrir o registro.</p>
-                ) : detail && detail.id === item.id ? (
-                  <SummaryContent data={detail.data.snapshot} />
-                ) : (
-                  <Skeleton className="h-16 w-full" />
-                )}
-              </div>
-            </Presence>
+            />
           </li>
         );
       })}
