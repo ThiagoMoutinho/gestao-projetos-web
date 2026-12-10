@@ -8,6 +8,8 @@ import {
   PackageCheck,
   ShieldCheck,
   SquareArrowOutUpRight,
+  CalendarClock,
+  UserRound,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -170,13 +172,99 @@ function EntryRow({
     onPointerDown: onPrefetch,
   };
   const TypeIcon = (entry.type ? TYPE_ICON[entry.type] : null) ?? Flag;
+
+  // Lista do Sheet: mesmo cartão das entregas e validações do Resumo executivo (ícone circular, título com situação
+  // à direita e metadados com ícones). O cartão compacto do dashboard segue o layout abaixo.
+  if (comfortable) {
+    const action = href ? (
+      <Link
+        href={href}
+        aria-label={`Abrir ${entry.title} na EAP`}
+        title="Abrir na EAP"
+        className={cn(buttonVariants({ variant: "ghost", size: "icon-xs" }), "text-muted-foreground hover:text-primary")}
+      >
+        <SquareArrowOutUpRight className="size-4" aria-hidden="true" />
+      </Link>
+    ) : (
+      <Button
+        type="button"
+        size="icon-xs"
+        variant="ghost"
+        aria-expanded={expanded}
+        aria-label={expanded ? "Ocultar detalhes" : "Ver detalhes"}
+        title={expanded ? "Ocultar detalhes" : "Ver detalhes"}
+        onClick={onToggle}
+        className="text-muted-foreground"
+        {...prefetch}
+      >
+        <ChevronDown className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-180")} aria-hidden="true" />
+      </Button>
+    );
+    return (
+      <li
+        data-cut-unit
+        className="rounded-xl border border-border/80 bg-card px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.03)] dark:border-border dark:shadow-none"
+      >
+        <div className="flex items-start gap-3">
+          <span className={cn("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-inset", TONE[entry.tone], TONE_RING[entry.tone])} aria-hidden="true">
+            <TypeIcon className="size-4" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <p className="text-sm leading-snug font-semibold break-words text-foreground">{entry.title}</p>
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium", TONE[entry.tone])}>{entry.statusLabel}</span>
+                {action}
+              </div>
+            </div>
+            <p
+              title={[entry.dateLabel, ...entry.meta].join(" · ")}
+              className={cn(
+                "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs",
+                entry.overdue ? "font-medium text-status-critical-ink" : "text-muted-foreground",
+              )}
+            >
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <CalendarClock className="size-3 shrink-0" aria-hidden="true" />
+                {entry.dateLabel}
+              </span>
+              {entry.meta.length > 0 ? (
+                <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-foreground/85">
+                  <UserRound className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="truncate">{entry.meta.join(" · ")}</span>
+                </span>
+              ) : null}
+            </p>
+            {entry.reason ? <ExpandableText text={entry.reason} className="text-xs leading-relaxed text-muted-foreground" /> : null}
+            {entry.canDecide ? (
+              <div className="pt-0.5">
+                <Button type="button" size="xs" onClick={onOpen} {...prefetch}>
+                  <ClipboardCheck aria-hidden="true" />
+                  Analisar entrega
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <Presence open={expanded} expansion>
+          <div ref={detail} data-cut-end className="mt-3 rounded-xl bg-muted/35 p-3.5 ring-1 ring-border/60 dark:bg-muted/20 dark:ring-border">
+            <AnimatedHeight>{children}</AnimatedHeight>
+          </div>
+        </Presence>
+      </li>
+    );
+  }
+
   return (
-    <li data-cut-unit className={cn(comfortable ? "py-5 first:pt-0 last:pb-0" : "py-3")}>
-      <div className={cn("flex items-start", comfortable ? "gap-4" : "gap-3")}>
+    <li
+      data-cut-unit
+      data-cut-end
+      className="rounded-xl border border-border/70 bg-muted/20 px-3 py-2.5 transition-colors hover:bg-muted/35 dark:border-border dark:bg-muted/15 dark:hover:bg-muted/25"
+    >
+      <div className="flex items-start gap-2.5">
         <span
           className={cn(
-            "flex shrink-0 items-center justify-center ring-1 ring-inset",
-            comfortable ? "size-9 rounded-full" : "size-9 rounded-xl",
+            "flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset",
             TONE[entry.tone],
             TONE_RING[entry.tone],
           )}
@@ -184,24 +272,11 @@ function EntryRow({
         >
           <TypeIcon className="size-4" />
         </span>
-        <div className={cn("flex min-w-0 flex-1 flex-col", comfortable ? "gap-1.5 pt-0.5" : "gap-1.5")}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm leading-snug font-semibold break-words text-foreground">{entry.title}</p>
-              <p
-                title={[entry.dateLabel, ...entry.meta].join(" · ")}
-                className={cn(
-                  "mt-1 leading-relaxed",
-                  comfortable ? "text-[13px]" : "text-xs line-clamp-2",
-                  entry.overdue ? "font-semibold text-status-critical-ink" : "text-muted-foreground",
-                )}
-              >
-                {entry.dateLabel}
-                {entry.meta.length > 0 ? <span className="font-normal text-muted-foreground"> · {entry.meta.join(" · ")}</span> : null}
-              </p>
-            </div>
-            <div className={cn("flex shrink-0 items-center gap-1.5", comfortable && "flex-col items-end gap-2 pt-0.5 pl-2")}>
-              <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-medium", TONE[entry.tone])}>{entry.statusLabel}</span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex items-start justify-between gap-2">
+            <p className="min-w-0 text-[13px] leading-snug font-semibold break-words text-foreground">{entry.title}</p>
+            <div className="flex shrink-0 items-center gap-1">
+              <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium", TONE[entry.tone])}>{entry.statusLabel}</span>
               {href ? (
                 <Link
                   href={href}
@@ -209,7 +284,7 @@ function EntryRow({
                   title="Abrir na EAP"
                   className={cn(buttonVariants({ variant: "ghost", size: "icon-xs" }), "text-muted-foreground hover:text-primary")}
                 >
-                  <SquareArrowOutUpRight className="size-4" aria-hidden="true" />
+                  <SquareArrowOutUpRight className="size-3.5" aria-hidden="true" />
                 </Link>
               ) : (
                 <Button
@@ -223,11 +298,24 @@ function EntryRow({
                   className="text-muted-foreground"
                   {...prefetch}
                 >
-                  <ChevronDown className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-180")} aria-hidden="true" />
+                  <ChevronDown className={cn("size-3.5 transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-180")} aria-hidden="true" />
                 </Button>
               )}
             </div>
           </div>
+          <p
+            title={[entry.dateLabel, ...entry.meta].join(" · ")}
+            className={cn(
+              "flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs leading-relaxed",
+              entry.overdue ? "font-medium text-status-critical-ink" : "text-muted-foreground",
+            )}
+          >
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <CalendarClock className="size-3 shrink-0" aria-hidden="true" />
+              {entry.dateLabel}
+            </span>
+            {entry.meta.length > 0 ? <span className="truncate font-normal text-muted-foreground">{entry.meta.join(" · ")}</span> : null}
+          </p>
           {entry.reason ? <ExpandableText text={entry.reason} className="text-xs leading-relaxed text-muted-foreground" /> : null}
           {entry.canDecide ? (
             <div className="pt-0.5">
@@ -243,10 +331,7 @@ function EntryRow({
         <div
           ref={detail}
           data-cut-end
-          className={cn(
-            "mt-3 rounded-xl p-3.5 ring-1 ring-border/60 dark:ring-border",
-            comfortable ? "bg-muted/35 dark:bg-muted/20" : "bg-background/80 dark:bg-background/40",
-          )}
+          className="mt-2.5 rounded-xl bg-background/80 p-3 ring-1 ring-border/60 dark:bg-background/40 dark:ring-border"
         >
           <AnimatedHeight>{children}</AnimatedHeight>
         </div>
@@ -468,7 +553,7 @@ export function MilestonesCard({
       );
     }
     return (
-      <ul className="flex flex-col divide-y divide-border/70 dark:divide-border">
+      <ul className={cn("flex flex-col", inDrawer ? "gap-3" : "gap-2")}>
         {(inDrawer ? list : list.slice(0, CARD_PREVIEW)).map((entry) => {
           const milestone = byId.get(entry.id);
           return (
@@ -493,9 +578,9 @@ export function MilestonesCard({
   };
 
   const summary = [
-    { label: "Pendentes", value: lists.pendentes.length, tone: "warning" as const },
-    { label: "Próximos", value: lists.proximos.length, tone: "neutral" as const },
-    { label: "Total", value: lists.todos.length, tone: "info" as const },
+    { label: "Pendentes", value: lists.pendentes.length, tone: "warning" as const, icon: ClipboardCheck },
+    { label: "Próximos", value: lists.proximos.length, tone: "neutral" as const, icon: CalendarClock },
+    { label: "Total", value: lists.todos.length, tone: "info" as const, icon: Flag },
   ];
   const tabLabel = TAB_LABELS.find(([value]) => value === tab)?.[1] ?? "Marcos";
   const tabCount = lists[tab].length;
@@ -543,18 +628,25 @@ export function MilestonesCard({
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-3.5">
           {ready ? (
-            <ul aria-label="Resumo de marcos" className="grid shrink-0 grid-cols-3 overflow-hidden rounded-xl bg-muted/35 dark:bg-muted/20">
-              {summary.map((item, index) => (
-                <li
-                  key={item.label}
-                  className={cn("flex flex-col gap-1 px-3 py-2.5", index > 0 && "border-l border-border/50 dark:border-border")}
-                >
-                  <span className={cn("text-lg leading-none font-semibold tabular-nums", item.value > 0 && item.tone === "warning" ? "text-status-attention-ink" : "text-foreground")}>
-                    {item.value}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground">{item.label}</span>
-                </li>
-              ))}
+            <ul aria-label="Resumo de marcos" className="grid shrink-0 grid-cols-3 overflow-hidden rounded-xl border border-border/70 bg-muted/25 dark:border-border dark:bg-muted/20">
+              {summary.map((item, index) => {
+                const SummaryIcon = item.icon;
+                const hot = item.value > 0 && item.tone === "warning";
+                return (
+                  <li
+                    key={item.label}
+                    className={cn("flex flex-col gap-1 px-3 py-2.5", index > 0 && "border-l border-border/50 dark:border-border")}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={cn("text-lg leading-none font-semibold tabular-nums", hot ? "text-status-attention-ink" : "text-foreground")}>
+                        {item.value}
+                      </span>
+                      <SummaryIcon className={cn("size-3.5 shrink-0", hot ? "text-status-attention-ink" : "text-muted-foreground")} aria-hidden="true" />
+                    </div>
+                    <span className="text-[11px] text-muted-foreground">{item.label}</span>
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
           <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="min-h-0 flex-1">
