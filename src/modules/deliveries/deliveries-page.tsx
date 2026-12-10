@@ -314,7 +314,6 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
         {snapshot.rows.length === 0 ? (
           <div role="status" className="flex flex-col items-center border-t border-border px-4 pb-6 pt-2">
             <SectionEmpty
-              compact
               icon={PackagePlus}
               tone="blue"
               title="Nenhuma entrega registrada nos projetos que você acompanha"
@@ -329,7 +328,6 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
         ) : visible.length === 0 ? (
           <div role="status" className="flex flex-col items-center border-t border-border px-4 pb-6 pt-2">
             <SectionEmpty
-              compact
               icon={SearchX}
               tone="blue"
               title="Nenhuma entrega encontrada"
