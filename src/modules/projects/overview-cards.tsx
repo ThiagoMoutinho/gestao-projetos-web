@@ -414,6 +414,12 @@ const TAB_LABELS: ReadonlyArray<readonly [Tab, string]> = [
   ["proximos", "Próximos"],
 ];
 
+const TAB_CAPTIONS: Record<Tab, string> = {
+  todos: "Todos os marcos cadastrados na EAP do projeto.",
+  pendentes: "Marcos aguardando homologação ou em correção.",
+  proximos: "Marcos planejados para as próximas etapas do cronograma.",
+};
+
 /** Linha compacta do dashboard: ícone do tipo, nome, data, situação e a ação que abre o painel com o detalhe. */
 /**
  * Marcos e Homologações no dashboard: abas Todos, Pendentes e Próximos; as linhas aparecem direto (o que pede ação vem
@@ -522,7 +528,7 @@ export function MilestonesCard({
               items={TAB_LABELS.map(([value, label]) => ({ id: value, label, icon: Flag, count: lists[value].length }))}
             />
             <div key={tab} role="group" aria-label={tabLabel} className="motion-fade">
-              <DrawerCard icon={Flag} title={tabLabel} aside={<DrawerCount value={lists[tab].length} />}>
+              <DrawerCard icon={Flag} title={tabLabel} caption={TAB_CAPTIONS[tab]} aside={<DrawerCount value={lists[tab].length} />}>
                 {rows(tab, true)}
               </DrawerCard>
             </div>

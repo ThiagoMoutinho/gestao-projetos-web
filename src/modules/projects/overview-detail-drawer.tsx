@@ -107,7 +107,7 @@ export function DrawerSectionHead({
 
 /** Contador discreto do cabeçalho de um `DrawerCard`. */
 export function DrawerCount({ value }: { value: number }) {
-  return <span className="rounded-full bg-muted px-2 py-0.5 text-label font-semibold text-foreground">{value}</span>;
+  return <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-2 py-0.5 text-label font-semibold tabular-nums text-foreground">{value}</span>;
 }
 
 /** Estado vazio discreto ("Não informado", "Não definido"…). */

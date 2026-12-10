@@ -404,7 +404,11 @@ export function EvidencesAndTickets({
                     .filter((item) => item.id === "ALL" || item.id === filter || item.count > 0)}
                 />
               ) : null}
-              <DrawerCard icon={Ticket2} title="Chamados">
+              <DrawerCard
+                icon={Ticket2}
+                title="Chamados"
+                caption="Vínculos de abertura e acompanhamento no GLPI."
+              >
                 <dl className="grid gap-x-6 gap-y-4 rounded-xl bg-muted/40 px-5 py-4 dark:bg-muted/25 sm:grid-cols-2">
                   <Ticket label="Chamado de origem" ticket={data.origin.glpiTicket} />
                   <Ticket label="Chamado do PMO" ticket={data.origin.pmoGlpiTicket} />

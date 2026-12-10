@@ -141,7 +141,11 @@ function Overview({ record }: { record: DeliveryRecord }) {
   ];
   return (
     <div className="flex flex-col gap-2.5">
-      <DrawerCard icon={Info} title="Informações da entrega">
+      <DrawerCard
+        icon={Info}
+        title="Informações da entrega"
+        caption="Identificação do projeto, fornecedor e prazos previstos."
+      >
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
           <Row label="Projeto">{record.projectName}</Row>
           <Row label="Fornecedor">{record.suppliers.length > 0 ? record.suppliers.join(", ") : <span className="font-normal text-muted-foreground">Não informado</span>}</Row>
@@ -163,7 +167,12 @@ function Overview({ record }: { record: DeliveryRecord }) {
         </dl>
       </DrawerCard>
 
-      <DrawerCard icon={CircleCheck} title="Andamento da conformidade" aside={<ToneBadge tone={DELIVERY_STATUS[record.status].tone}>{DELIVERY_STATUS[record.status].label}</ToneBadge>}>
+      <DrawerCard
+        icon={CircleCheck}
+        title="Andamento da conformidade"
+        caption="Atendimento dos documentos obrigatórios do checklist."
+        aside={<ToneBadge tone={DELIVERY_STATUS[record.status].tone}>{DELIVERY_STATUS[record.status].label}</ToneBadge>}
+      >
         <div className="mb-2.5 flex items-end justify-between gap-3">
           <p className="text-3xl leading-none font-semibold tracking-tight">{percent}%</p>
           <p className="text-xs text-muted-foreground">

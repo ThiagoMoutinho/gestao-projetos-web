@@ -206,25 +206,97 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-/** Próximas entregas (lista); `comfortable` é a versão do painel de detalhes, em linhas maiores. */
+/** Próximas entregas (lista); `comfortable` é a versão do painel de detalhes, em cartões no padrão das validações. */
 function DeliveriesList({ data, comfortable = false }: { data: Indicators; comfortable?: boolean }) {
   if (data.nextDeliveries.length === 0) {
     return comfortable ? <DrawerEmpty>Nenhuma entrega futura prevista.</DrawerEmpty> : <p className="text-xs text-muted-foreground">Nenhuma entrega futura prevista.</p>;
   }
+  if (!comfortable) {
+    return (
+      <ul className="flex flex-col gap-1">
+        {data.nextDeliveries.map((delivery) => (
+          <li key={delivery.id} className="flex items-baseline justify-between gap-3 text-xs">
+            <span className="min-w-0 truncate" title={delivery.title}>
+              {delivery.title}
+              {delivery.phaseName ? <span className="text-muted-foreground"> · {delivery.phaseName}</span> : null}
+            </span>
+            <span className={cn("shrink-0 font-medium", delivery.overdue ? "text-destructive" : "text-muted-foreground")}>
+              {CIVIL_DAY.format(new Date(delivery.plannedAt))}
+              {delivery.overdue ? " · vencido" : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return (
-    <ul className={cn("flex flex-col", comfortable ? "gap-2" : "gap-1")}>
-      {data.nextDeliveries.map((delivery) => (
-        <li key={delivery.id} className={cn("flex items-baseline justify-between gap-3", comfortable ? "rounded-xl bg-muted/50 px-3.5 py-2.5 text-[13px] dark:bg-muted/30" : "text-xs")}>
-          <span className="min-w-0 truncate" title={delivery.title}>
-            {delivery.title}
-            {delivery.phaseName ? <span className="text-muted-foreground"> · {delivery.phaseName}</span> : null}
-          </span>
-          <span className={cn("shrink-0 font-medium", delivery.overdue ? "text-destructive" : "text-muted-foreground")}>
-            {CIVIL_DAY.format(new Date(delivery.plannedAt))}
-            {delivery.overdue ? " · vencido" : ""}
-          </span>
-        </li>
-      ))}
+    <ul className="flex flex-col gap-3">
+      {data.nextDeliveries.map((delivery) => {
+        const tone = delivery.overdue
+          ? {
+              icon: OctagonAlert,
+              ring: "bg-status-critical-soft text-status-critical-ink ring-status-critical/25",
+              badge: "bg-status-critical-soft text-status-critical-ink",
+              label: "Vencido",
+            }
+          : delivery.corrections
+            ? {
+                icon: TriangleAlert,
+                ring: "bg-status-attention-soft text-status-attention-ink ring-status-attention/25",
+                badge: "bg-status-attention-soft text-status-attention-ink",
+                label: "Em correção",
+              }
+            : {
+                icon: PackageCheck,
+                ring: "bg-primary/10 text-primary ring-primary/25",
+                badge: "bg-status-done-soft text-status-done-ink",
+                label: "No prazo",
+              };
+        const Icon = tone.icon;
+        return (
+          <li
+            key={delivery.id}
+            className="flex items-start gap-3 rounded-xl border border-border/80 bg-card px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.03)] dark:border-border"
+          >
+            <span className={cn("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-inset", tone.ring)} aria-hidden="true">
+              <Icon className="size-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <p className="text-sm leading-snug font-semibold text-foreground">{delivery.title}</p>
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium", tone.badge)}>
+                    {tone.label}
+                  </span>
+                  {delivery.overdue && delivery.corrections ? (
+                    <span className="inline-flex items-center rounded-full bg-status-attention-soft px-2 py-0.5 text-[11px] font-medium text-status-attention-ink">
+                      Em correção
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                {delivery.phaseName ? (
+                  <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-foreground/85">
+                    <Layers className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span className="truncate">{delivery.phaseName}</span>
+                  </span>
+                ) : null}
+                <time
+                  dateTime={delivery.plannedAt}
+                  className={cn(
+                    "inline-flex items-center gap-1 tabular-nums",
+                    delivery.overdue && "font-medium text-status-critical-ink",
+                  )}
+                >
+                  <CalendarClock className="size-3 shrink-0" aria-hidden="true" />
+                  Previsto para {CIVIL_DAY.format(new Date(delivery.plannedAt))}
+                </time>
+              </div>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -510,19 +582,26 @@ function SituationBar({ data, onExpandHeight }: { data: Indicators; onExpandHeig
   const CalloutIcon = callout.icon;
 
   // Ao abrir os detalhes, o cartão soma essa altura ao limite (`extraHeight`) para o progresso e os indicadores não sumirem.
+  // Ao fechar, aguarda os 300ms da transição do `Presence` antes de zerar `extraHeight`, evitando que o cartão encolha
+  // bruscamente enquanto o bloco ainda está recolhendo.
   useEffect(() => {
-    const element = detail.current;
-    if (!open || !element || !onExpandHeight) {
-      onExpandHeight?.(0);
+    if (!onExpandHeight) {
       return;
     }
-    const measure = () => onExpandHeight(element.offsetHeight);
+    if (!open) {
+      const timer = window.setTimeout(() => onExpandHeight(0), 320);
+      return () => window.clearTimeout(timer);
+    }
+    const element = detail.current;
+    if (!element) {
+      return;
+    }
+    const measure = () => onExpandHeight(element.scrollHeight);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => {
       observer.disconnect();
-      onExpandHeight(0);
     };
   }, [open, onExpandHeight]);
 
@@ -698,6 +777,7 @@ function SummaryDrawerContent({
             <DrawerCard
               icon={Gauge}
               title="Situação e progresso"
+              caption="Andamento geral e diagnóstico atual calculados pela EAP."
               aside={
                 <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-label font-medium", SITUATION_BADGE[data.situation.status])}>
                   <span className={cn("size-2 rounded-full", DOT[data.situation.status])} aria-hidden="true" />
@@ -743,7 +823,11 @@ function SummaryDrawerContent({
               </div>
             </DrawerCard>
 
-            <DrawerCard icon={LayoutDashboard} title="Indicadores do projeto">
+            <DrawerCard
+              icon={LayoutDashboard}
+              title="Indicadores do projeto"
+              caption="Contadores consolidados de prazo, homologação e impedimentos."
+            >
               <ul
                 aria-label="Indicadores do projeto"
                 className="grid grid-cols-2 overflow-hidden rounded-xl bg-muted/35 sm:grid-cols-3 dark:bg-muted/20"
@@ -782,7 +866,11 @@ function SummaryDrawerContent({
               </ul>
             </DrawerCard>
 
-            <DrawerCard icon={UserRound} title="Responsáveis e registro">
+            <DrawerCard
+              icon={UserRound}
+              title="Responsáveis e registro"
+              caption="Titularidade, fornecedores vinculados e última atualização."
+            >
               <dl className="flex flex-col gap-3.5">
                 {[
                   { label: "Responsável principal", value: ownerName },
@@ -798,19 +886,33 @@ function SummaryDrawerContent({
             </DrawerCard>
 
             {observation ? (
-              <DrawerCard icon={ShieldCheck} title="Observação da última validação">
+              <DrawerCard
+                icon={ShieldCheck}
+                title="Observação da última validação"
+                caption="Nota registrada pelo PMO na validação mais recente."
+              >
                 <p className="text-[13px] leading-relaxed break-words text-foreground/90">{observation}</p>
               </DrawerCard>
             ) : null}
           </div>
         ) : null}
         {tab === "entregas" ? (
-          <DrawerCard icon={PackageCheck} title="Próximas entregas" aside={data.nextDeliveries.length > 0 ? <DrawerCount value={data.nextDeliveries.length} /> : null}>
+          <DrawerCard
+            icon={PackageCheck}
+            title="Próximas entregas"
+            caption="Marcos e entregas previstos no cronograma do projeto."
+            aside={data.nextDeliveries.length > 0 ? <DrawerCount value={data.nextDeliveries.length} /> : null}
+          >
             <DeliveriesList data={data} comfortable />
           </DrawerCard>
         ) : null}
         {tab === "movimentacoes" ? (
-          <DrawerCard icon={HistoryIcon} title="Movimentações relevantes" aside={data.movements.length > 0 ? <DrawerCount value={data.movements.length} /> : null}>
+          <DrawerCard
+            icon={HistoryIcon}
+            title="Movimentações relevantes"
+            caption="Eventos recentes de execução, prazo e governança do projeto."
+            aside={data.movements.length > 0 ? <DrawerCount value={data.movements.length} /> : null}
+          >
             <MovementsList data={data} comfortable />
           </DrawerCard>
         ) : null}

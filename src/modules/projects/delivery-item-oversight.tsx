@@ -21,6 +21,7 @@ import { describeHistory, evidenceDisplay, type EvidenceKind, type Tone, type Va
 import { personName, stamp, useAction } from "./institutional-shared";
 import { projectRoleLabel } from "./project-records";
 import { EapPanelHeader, EapSection } from "./eap-ui";
+import { DrawerCount } from "./overview-detail-drawer";
 import { SECTION_TONE } from "./overview-panel";
 
 type Item = ListDeliveryVersions200DataItemItemsItem;
@@ -255,7 +256,7 @@ export function HistorySheet({ target, projectId, onClose }: { target: ItemTarge
           <EapSection
             title="Registros do histórico"
             subtitle="Ordem cronológica, preservados sem alteração."
-            aside={state.status === "ready" ? <span className="rounded-full bg-muted px-2 py-0.5 text-label font-semibold text-foreground">{state.events.length}</span> : null}
+            aside={state.status === "ready" ? <DrawerCount value={state.events.length} /> : null}
           >
             {state.status === "loading" ? (
               <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando histórico">

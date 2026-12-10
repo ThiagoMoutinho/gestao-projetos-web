@@ -121,15 +121,16 @@ export function EapSection({
     >
       <div
         className={cn(
-          "flex items-start justify-between gap-3 border-b px-5 py-3.5",
+          "flex justify-between gap-3 border-b px-5 py-3.5",
+          subtitle ? "items-start" : "items-center",
           accent ? "border-primary/15 bg-primary/5" : "border-border/60 bg-muted/35 dark:border-border dark:bg-muted/20",
         )}
       >
-        <div className="min-w-0">
-          <strong className="block text-[13.5px] leading-snug text-foreground">{title}</strong>
+        <div className="min-w-0 flex-1">
+          <strong className="block text-[13.5px] leading-snug font-semibold text-foreground">{title}</strong>
           {subtitle ? <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{subtitle}</span> : null}
         </div>
-        {aside}
+        {aside ? <div className="shrink-0">{aside}</div> : null}
       </div>
       <div className="p-5">{children}</div>
     </section>
