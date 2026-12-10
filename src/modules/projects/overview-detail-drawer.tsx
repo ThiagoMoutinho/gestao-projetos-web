@@ -331,7 +331,7 @@ export function OverviewDetailDrawer({
             tabIndex={0}
             role="region"
             aria-label={`Detalhes: ${title}`}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/50 px-6 py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/50 px-6 py-5 outline-none [scrollbar-gutter:stable] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
           >
             {/* Contrato do painel: conteúdo (listas, DrawerNav, layout reads) só enquanto aberto. */}
             {open ? children : null}

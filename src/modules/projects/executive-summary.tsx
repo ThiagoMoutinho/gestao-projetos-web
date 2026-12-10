@@ -393,14 +393,20 @@ function ValidationEntry({
           <Icon className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <p className="text-sm leading-snug font-semibold text-foreground">{visual.title}</p>
-            {latest ? (
-              <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">Mais recente</span>
-            ) : null}
-            {item.unchanged ? (
-              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Sem alterações</span>
-            ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="text-sm leading-snug font-semibold text-foreground">{visual.title}</p>
+              {latest ? (
+                <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">Mais recente</span>
+              ) : null}
+              {item.unchanged ? (
+                <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Sem alterações</span>
+              ) : null}
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted/70 px-2 py-0.5 text-[11px] font-medium text-foreground/80">
+              <CalendarRange className="size-3 text-muted-foreground" aria-hidden="true" />
+              Ciclo {cycleDay(item.cycleStart)} a {cycleDay(item.cycleEnd)}
+            </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground/85">
@@ -411,10 +417,6 @@ function ValidationEntry({
               <Clock className="size-3" aria-hidden="true" />
               {REFERENCE.format(new Date(item.validatedAt))}
             </time>
-            <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-2 py-0.5 text-[11px] font-medium text-foreground/80">
-              <CalendarRange className="size-3 text-muted-foreground" aria-hidden="true" />
-              Ciclo {cycleDay(item.cycleStart)} a {cycleDay(item.cycleEnd)}
-            </span>
           </div>
           {!expanded && item.observation ? (
             <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
