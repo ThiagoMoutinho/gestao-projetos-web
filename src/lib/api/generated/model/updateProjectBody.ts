@@ -5,6 +5,7 @@
  * API para gestão de projetos
  * OpenAPI spec version: 1.0.0
  */
+import type { ProjectClassification } from './projectClassification.ts';
 import type { UpdateProjectBodyStatus } from './updateProjectBodyStatus.ts';
 
 export type UpdateProjectBody = {
@@ -28,6 +29,11 @@ export type UpdateProjectBody = {
      * @nullable
      */
   pmoGlpiTicketId?: string | null;
+  /**
+     * Classificação do projeto. Somente ADMIN e PMO podem alterar.
+     * @nullable
+     */
+  classification?: ProjectClassification | null;
   /** @minLength 1 */
   ownerId?: string;
   status?: UpdateProjectBodyStatus;

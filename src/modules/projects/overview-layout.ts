@@ -10,6 +10,7 @@ export type WidgetId =
   | "resumo"
   | "planejamento"
   | "evidencias"
+  | "conformidade"
   | "equipe"
   | "operacao";
 export type WidgetState = { id: WidgetId; wide: boolean };
@@ -30,6 +31,7 @@ export const WIDGET_MAX_HEIGHT: Record<WidgetId, number> = {
   // Planejamento cresce com as seções que o usuário abre (sem teto de altura do widget).
   planejamento: 100000,
   evidencias: 640,
+  conformidade: 480,
   // Equipe cresce com o conteúdo até caber responsáveis + até 4 participantes na prévia (o restante no drawer).
   equipe: 680,
   // Mantido para layouts antigos; a operação saiu do quadro e vive no painel contextual.
@@ -38,9 +40,9 @@ export const WIDGET_MAX_HEIGHT: Record<WidgetId, number> = {
 
 /**
  * Layout padrão, na ordem de leitura da gestão institucional, por linhas: Sobre o projeto | Equipe (identidade e responsáveis),
- * Resumo executivo (largura total, painel de acompanhamento), Linha do tempo | Marcos, Evidências e Prazo e cronograma
- * (planejamento, largura total). Médio ocupa 6 das 12 colunas e Grande ocupa as 12. Vale para projeto sem layout salvo e para "Restaurar padrão".
- * Conformidade de Entrega saiu da Visão Geral (permanece na tela Entregas).
+ * Resumo executivo (largura total, painel de acompanhamento), Linha do tempo | Marcos, Evidências | Entregas e conformidade,
+ * e Prazo e cronograma (planejamento, largura total). Médio ocupa 6 das 12 colunas e Grande ocupa as 12. Vale para projeto
+ * sem layout salvo e para "Restaurar padrão".
  * Pausa e paralisação saiu do quadro permanente: painel contextual acima do grid (destaque só com ocorrência aberta).
  */
 export const DEFAULT_WIDGETS: WidgetState[] = [
@@ -51,6 +53,7 @@ export const DEFAULT_WIDGETS: WidgetState[] = [
   { id: "historico", wide: false },
   { id: "marcos", wide: false },
   { id: "evidencias", wide: false },
+  { id: "conformidade", wide: false },
   { id: "planejamento", wide: true },
 ];
 
@@ -58,8 +61,8 @@ export const DEFAULT_WIDGETS: WidgetState[] = [
  * Widgets criados depois que as pessoas já tinham layouts salvos. Cada um é oferecido uma única vez: entra no quadro logo
  * abaixo de Marcos e, se a pessoa o remover depois, continua fora (vai para "Informações complementares").
  */
-/** Sem ofertas novas no momento (operação deixou de ser widget permanente). */
-export const NEW_WIDGETS: WidgetId[] = [];
+/** Entregas e conformidade volta ao quadro permanente; layouts antigos recebem o card uma vez. */
+export const NEW_WIDGETS: WidgetId[] = ["conformidade"];
 
 /**
  * Inclui no layout os widgets novos que ainda não foram oferecidos (`offered`): logo abaixo de Marcos, depois do par de Marcos

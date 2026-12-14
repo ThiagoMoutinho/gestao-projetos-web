@@ -3,6 +3,7 @@
 import {
   BadgeCheck,
   Ban,
+  Briefcase,
   CalendarClock,
   CalendarDays,
   CalendarRange,
@@ -56,6 +57,7 @@ import { useAction } from "./institutional-shared";
 import { civilDay } from "./eap-deadline";
 import { DrawerCard, DrawerCount, DrawerEmpty, DrawerNav } from "./overview-detail-drawer";
 import { Fact, SectionCard } from "./overview-panel";
+import { PersonAvatar } from "./planning-overview";
 import { nextVisibleCount, TIMELINE_PAGE, visibleCount } from "./progressive-list";
 import { projectStatusLabel } from "./project-status";
 
@@ -724,6 +726,57 @@ function SummaryContent({ data, part = "all" }: { data: Indicators; part?: "all"
 type SummaryTab = "visao" | "entregas" | "movimentacoes" | "validacoes";
 
 /**
+ * Mesmo ritmo do cartão Equipe (`Participants`): avatar na cor do papel, função com ícone acima, nome em destaque.
+ * Sem grade de indicadores nem cartão dentro de cartão. A data fica no cabeçalho do `DrawerCard`.
+ */
+function RegistryPeople({ ownerName, suppliers }: { ownerName: string; suppliers: string[] | null }) {
+  const names = suppliers ?? [];
+  const supplierNote = suppliers === null ? "Indisponível" : names.length === 0 ? "Não informado" : null;
+
+  return (
+    <ul className="flex flex-col gap-4">
+      <li className="flex min-w-0 items-center gap-3.5">
+        <PersonAvatar name={ownerName} toneClass="bg-primary/10 text-primary" className="size-11 text-sm ring-1 ring-black/5 ring-inset dark:ring-white/10" />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <UserRound className="size-3.5" aria-hidden="true" />
+            Responsável principal
+          </p>
+          <p className="mt-0.5 truncate text-sm leading-snug font-semibold text-foreground">{ownerName}</p>
+        </div>
+      </li>
+      {supplierNote ? (
+        <li className="flex min-w-0 items-center gap-3.5">
+          <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full border border-dashed text-muted-foreground">
+            <Briefcase className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Briefcase className="size-3.5" aria-hidden="true" />
+              Fornecedor
+            </p>
+            <p className="mt-0.5 truncate text-sm leading-snug text-muted-foreground">{supplierNote}</p>
+          </div>
+        </li>
+      ) : (
+        names.map((name) => (
+          <li key={name} className="flex min-w-0 items-center gap-3.5">
+            <PersonAvatar name={name} toneClass="bg-status-done-soft text-status-done-ink" className="size-11 text-sm ring-1 ring-black/5 ring-inset dark:ring-white/10" />
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Briefcase className="size-3.5" aria-hidden="true" />
+                Fornecedor
+              </p>
+              <p className="mt-0.5 truncate text-sm leading-snug font-semibold text-foreground">{name}</p>
+            </div>
+          </li>
+        ))
+      )}
+    </ul>
+  );
+}
+
+/**
  * Painel de detalhes do Resumo executivo: barra fixa (Visão geral, Entregas, Movimentações, Validações) que mostra uma parte
  * por vez. O histórico de validações do PMO fica só neste painel; no cartão o botão "Histórico" abre aqui.
  */
@@ -869,20 +922,15 @@ function SummaryDrawerContent({
             <DrawerCard
               icon={UserRound}
               title="Responsáveis e registro"
-              caption="Titularidade, fornecedores vinculados e última atualização."
+              caption="Titularidade e fornecedores vinculados ao projeto."
+              aside={
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  <Clock className="size-3.5" aria-hidden="true" />
+                  {updatedAt}
+                </span>
+              }
             >
-              <dl className="flex flex-col gap-3.5">
-                {[
-                  { label: "Responsável principal", value: ownerName },
-                  { label: "Fornecedor", value: suppliers === null ? "Indisponível" : suppliers.length === 0 ? "Não informado" : suppliers.join(", ") },
-                  { label: "Última atualização", value: updatedAt },
-                ].map(({ label, value }) => (
-                  <div key={label} className="flex items-baseline justify-between gap-x-6 max-sm:flex-col max-sm:items-start max-sm:gap-0.5">
-                    <dt className="text-xs text-muted-foreground">{label}</dt>
-                    <dd className="min-w-0 text-sm font-semibold break-words text-foreground sm:text-right">{value}</dd>
-                  </div>
-                ))}
-              </dl>
+              <RegistryPeople ownerName={ownerName} suppliers={suppliers} />
             </DrawerCard>
 
             {observation ? (

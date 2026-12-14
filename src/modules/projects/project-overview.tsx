@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { canCloseProject, type EapAccess } from "./eap-access";
 import { formatCivilDate } from "./eap-date-field";
 import { ExecutiveSummaryCard } from "./executive-summary";
+import { DeliveriesConformityOverviewCard } from "./deliveries-conformity-overview-card";
 import { MilestonesCard } from "./overview-cards";
 import { ProjectTimelineCard } from "./project-timeline-card";
 import { OVERVIEW_CARD } from "./overview-panel";
@@ -273,6 +274,7 @@ export function ProjectOverview({
             />
           ),
           resumo: <ExecutiveSummaryCard projectId={project.id} ownerName={project.ownerName} suppliers={suppliers} updatedAt={project.updatedAt} refreshKey={project.updatedAt} />,
+          conformidade: <DeliveriesConformityOverviewCard projectId={project.id} />,
         }}
       />
     </div>

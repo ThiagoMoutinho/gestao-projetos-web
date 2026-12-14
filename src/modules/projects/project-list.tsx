@@ -672,6 +672,7 @@ export function ProjectList({
                     opening={navigating && openingId === project.id}
                     canEdit={canEditProject(viewerRole, project) && !project.archivedAt}
                     canArchive={canArchiveProject(viewerRole, project)}
+                    viewerRole={viewerRole}
                     focus={summaryFocus}
                     onOpen={(target) => open(project.id, target)}
                   />
@@ -754,6 +755,7 @@ function ProjectRow({
   opening,
   canEdit,
   canArchive,
+  viewerRole,
   focus,
   onOpen,
 }: {
@@ -762,6 +764,7 @@ function ProjectRow({
   opening: boolean;
   canEdit: boolean;
   canArchive: boolean;
+  viewerRole: string;
   /** Quando um cartão do resumo filtra a lista, mostra o motivo da classificação. */
   focus: SummaryFocus | null;
   onOpen: (target?: "eap" | "cronograma") => void;
@@ -992,7 +995,20 @@ function ProjectRow({
             ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
-        {canEdit ? <ProjectEditDialog project={project} open={editing} onOpenChange={setEditing} /> : null}
+        {canEdit ? (
+          <ProjectEditDialog
+            project={{
+              id: project.id,
+              name: project.name,
+              description: project.description,
+              glpiTicketId: project.glpiTicketId,
+              classification: project.classification,
+            }}
+            open={editing}
+            onOpenChange={setEditing}
+            viewerRole={viewerRole}
+          />
+        ) : null}
         {canArchive && !archived ? (
           <ArchiveProjectDialog project={project} open={archiveOpen} onOpenChange={setArchiveOpen} />
         ) : null}

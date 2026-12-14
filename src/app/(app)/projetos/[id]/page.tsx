@@ -20,10 +20,10 @@ export default async function ProjectPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ aba?: string; marco?: string }>;
+  searchParams: Promise<{ aba?: string; marco?: string; entregas?: string }>;
 }) {
   const { id } = await params;
-  const { aba, marco } = await searchParams;
+  const { aba, marco, entregas } = await searchParams;
   let project: Awaited<ReturnType<typeof loadProjectDetail>> | null = null;
   let message: string | null = null;
   let denied = false;
@@ -60,6 +60,8 @@ export default async function ProjectPage({
       openEap={aba === "eap"}
       openMilestoneId={aba === "eap" ? marco : undefined}
       openSchedule={aba === "cronograma"}
+      openDeliveriesSection={aba === "entregas"}
+      openDeliveries={!aba && entregas === "1"}
       actor={{
         userId: user.id,
         globalRole: typeof user.role === "string" ? user.role : "",

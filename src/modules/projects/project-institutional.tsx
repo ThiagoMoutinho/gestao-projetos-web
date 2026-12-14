@@ -61,8 +61,14 @@ export function ProjectOverviewSections({
   monitoring: Monitoring;
   impediments: number;
   onOpenEap: () => void;
-  /** Demais cards da Visão Geral: marcos, histórico, operação e resumo. */
-  cards: { marcos: React.ReactNode; historico: React.ReactNode; resumo: React.ReactNode; operacao: React.ReactNode };
+  /** Demais cards da Visão Geral: marcos, histórico, operação, resumo e entregas/conformidade. */
+  cards: {
+    marcos: React.ReactNode;
+    historico: React.ReactNode;
+    resumo: React.ReactNode;
+    operacao: React.ReactNode;
+    conformidade: React.ReactNode;
+  };
   /** Dados do painel de Planejamento que não dependem dos dados institucionais. */
   planning: {
     schedule: ScheduleView;
@@ -166,6 +172,7 @@ export function ProjectOverviewSections({
           historico: cards.historico,
           operacao: null,
           resumo: cards.resumo,
+          conformidade: cards.conformidade,
           planejamento: (
             <ScheduleSummaryCard
               projectId={projectId}

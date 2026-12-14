@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, CircleAlert, ClipboardCheck, ExternalLink, FileCheck2, PackagePlus, Plus, RotateCcw, Settings2 } from "lucide-react";
+import { ChevronDown, CircleAlert, ClipboardCheck, ExternalLink, FileCheck2, PackagePlus, Plus, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { OptionCombobox } from "@/components/option-combobox";
@@ -24,13 +24,13 @@ import {
 } from "@/lib/api/generated/conformidade-de-entrega/conformidade-de-entrega";
 import type { ListDeliveryVersions200DataItem } from "@/lib/api/generated/model/listDeliveryVersions200DataItem";
 import type { ListDeliveryVersions200DataItemItemsItem } from "@/lib/api/generated/model/listDeliveryVersions200DataItemItemsItem";
+import type { ProjectClassification } from "@/lib/api/generated/model/projectClassification";
 import { cn } from "@/lib/utils";
 
 import { useConfigurationOptions } from "@/modules/admin/use-configuration-options";
 
 import {
   canAssignValidator,
-  canManageTemplates,
   canSubmitDocuments,
   canSubmitItem,
   canValidateItem,
@@ -39,29 +39,28 @@ import {
   complianceSummary,
   conformityBadge,
   conformityPercent,
+  deliveryCreationBlockReason,
+  type DeliveryCreationBlockReason,
   evidenceDisplay,
   evidenceError,
   EVIDENCE_KIND_OPTIONS,
   ITEM_STATUS,
   NATURE_LABEL,
-  NATURES,
   noteError,
   versionLabelError,
   type EvidenceKind,
   type Nature,
   type Tone,
-  type WritableNature,
   validatorCandidates,
   type ViewerAccess,
 } from "./delivery-compliance";
 import { HistorySheet, type ItemTarget, ValidatorDialog, ValidatorLine } from "./delivery-item-oversight";
-import { DeliveryTemplatesDialog } from "./delivery-templates-dialog";
 import { personName, stamp, useAction } from "./institutional-shared";
 import { SectionCard, SectionEmpty } from "./overview-panel";
 
 type Version = ListDeliveryVersions200DataItem;
 type Item = ListDeliveryVersions200DataItemItemsItem;
-type State = { status: "loading" } | { status: "ready"; versions: Version[] } | { status: "error" };
+type State = { status: "loading" } | { status: "ready"; versions: Version[]; hasSupplier: boolean } | { status: "error" };
 
 const TONE_CLASS: Record<Tone, string> = {
   neutral: "border-border bg-muted text-muted-foreground",
@@ -90,12 +89,15 @@ export function DeliveryComplianceCard({
   projectId,
   access,
   closed,
+  classification,
   members,
   owner,
 }: {
   projectId: string;
   access: ViewerAccess;
   closed: boolean;
+  /** Classificação vigente do projeto; null bloqueia novas versões até o PMO/ADMIN definir. */
+  classification: ProjectClassification | null;
   /** Participantes do projeto: candidatos a validador (o fornecedor fica de fora). */
   members: ReadonlyArray<{ userId: string; name: string; role: string }>;
   owner: { id: string; name: string };
@@ -104,14 +106,17 @@ export function DeliveryComplianceCard({
   const [open, setOpen] = useState<string | null>(null);
   const [decision, setDecision] = useState<Decision | null>(null);
   const [creating, setCreating] = useState(false);
-  const [templates, setTemplates] = useState(false);
   const [assigning, setAssigning] = useState<ItemTarget | null>(null);
   const [history, setHistory] = useState<ItemTarget | null>(null);
 
   const load = useCallback(async () => {
     try {
       const response = await listDeliveryVersions(projectId);
-      setState(response.status === 200 ? { status: "ready", versions: response.data.data } : { status: "error" });
+      setState(
+        response.status === 200
+          ? { status: "ready", versions: response.data.data, hasSupplier: response.data.summary.hasSupplier }
+          : { status: "error" },
+      );
     } catch {
       setState({ status: "error" });
     }
@@ -124,7 +129,13 @@ export function DeliveryComplianceCard({
     void load();
   }, [load]);
 
-  const canCreate = canSubmitDocuments(access) && !closed;
+  const hasSupplier = state.status === "ready" ? state.hasSupplier : members.some((member) => member.role === "FORNECEDOR");
+  const blockReason: DeliveryCreationBlockReason | null = deliveryCreationBlockReason(access, {
+    closed,
+    hasSupplier,
+    classification,
+  });
+  const canCreate = state.status === "ready" && blockReason === null;
   const versions = state.status === "ready" ? state.versions : [];
   const retry = () => {
     setState({ status: "loading" });
@@ -140,18 +151,11 @@ export function DeliveryComplianceCard({
       tone="blue"
       unbounded
       action={
-        <div className="flex items-center gap-2">
-          {canManageTemplates(access) ? (
-            <Button type="button" size="sm" variant="outline" onClick={() => setTemplates(true)}>
-              <Settings2 aria-hidden="true" /> Modelos
-            </Button>
-          ) : null}
-          {canCreate ? (
-            <Button type="button" size="sm" onClick={() => setCreating(true)}>
-              <Plus aria-hidden="true" /> Nova versão
-            </Button>
-          ) : null}
-        </div>
+        canCreate ? (
+          <Button type="button" size="sm" onClick={() => setCreating(true)}>
+            <Plus aria-hidden="true" /> Nova versão
+          </Button>
+        ) : null
       }
     >
       {state.status === "loading" ? (
@@ -177,9 +181,15 @@ export function DeliveryComplianceCard({
           tone="blue"
           title="Nenhuma versão registrada"
           description={
-            canCreate
-              ? "Crie a primeira versão em “Nova versão” para abrir o checklist documental do modelo da natureza do projeto."
-              : "O gestor ou o fornecedor cria a versão da entrega."
+            blockReason === null
+              ? "Crie a primeira versão em “Nova versão” para abrir o checklist documental do modelo da classificação do projeto."
+              : blockReason === "closed"
+                ? "Projeto encerrado: não é possível registrar novas versões de entrega."
+                : blockReason === "no_supplier"
+                  ? "A Conformidade de Entrega exige um fornecedor vinculado ao projeto. Vincule um fornecedor na equipe para registrar versões."
+                  : blockReason === "no_classification"
+                    ? "Defina a classificação do projeto em Editar projeto antes de criar uma versão."
+                    : "Somente gestão, equipe técnica ou fornecedor vinculados ao projeto podem criar uma versão de entrega."
           }
         />
       ) : (
@@ -246,9 +256,14 @@ export function DeliveryComplianceCard({
         </>
       )}
 
-      <NewVersionDialog open={creating} projectId={projectId} onClose={() => setCreating(false)} onDone={() => void load()} />
+      <NewVersionDialog
+        open={creating}
+        projectId={projectId}
+        classification={classification}
+        onClose={() => setCreating(false)}
+        onDone={() => void load()}
+      />
       <DecisionDialog decision={decision} projectId={projectId} onClose={() => setDecision(null)} onDone={() => void load()} />
-      {canManageTemplates(access) ? <DeliveryTemplatesDialog open={templates} onClose={() => setTemplates(false)} /> : null}
       <ValidatorDialog
         target={assigning}
         projectId={projectId}
@@ -266,12 +281,14 @@ function ComplianceOverview({ versions }: { versions: Version[] }) {
   const summary = complianceSummary(versions.map((version) => version.conformity as never));
   const blocking = summary.required - summary.satisfied;
   const stats: Array<{ label: string; value: number; hint: string | null; tone: string }> = [
+    { label: "Exigidos", value: summary.required, hint: null, tone: "bg-primary" },
     { label: "Aprovados", value: summary.approved, hint: summary.dispensed > 0 ? `+${summary.dispensed} dispensado${summary.dispensed === 1 ? "" : "s"}` : null, tone: "bg-status-done" },
-    { label: "Pendentes", value: summary.pending + summary.awaitingValidation, hint: summary.awaitingValidation > 0 ? `${summary.awaitingValidation} em validação` : null, tone: "bg-status-attention" },
+    { label: "Em análise", value: summary.awaitingValidation, hint: null, tone: "bg-status-validation" },
+    { label: "Pendentes", value: summary.pending, hint: null, tone: "bg-status-attention" },
     { label: "Rejeitados", value: summary.rejected, hint: summary.rejected > 0 ? "aguardam correção" : null, tone: "bg-status-critical" },
   ];
   return (
-    <div className="grid gap-4 rounded-lg border border-border bg-muted/30 p-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] dark:bg-muted/40" aria-live="polite">
+    <div className="grid gap-4 rounded-lg border border-border bg-muted/30 p-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] dark:bg-muted/40" aria-live="polite">
       <div className="flex min-w-0 flex-col justify-center gap-2">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="text-2xl font-semibold tabular-nums text-foreground">{summary.percent}%</span>
@@ -289,7 +306,7 @@ function ComplianceOverview({ versions }: { versions: Version[] }) {
             {summary.versions} {summary.versions === 1 ? "versão" : "versões"} · {summary.conformingVersions} {summary.conformingVersions === 1 ? "conforme" : "conformes"}
           </span>
           {blocking > 0 ? (
-            <ToneBadge tone="warning" title="Documentos obrigatórios pendentes, sem validação ou rejeitados bloqueiam a homologação do marco final e o encerramento.">
+            <ToneBadge tone="warning" title="Documentos obrigatórios pendentes, em análise ou rejeitados bloqueiam a homologação do marco final e o encerramento.">
               {blocking} {blocking === 1 ? "pendência bloqueia" : "pendências bloqueiam"} o encerramento
             </ToneBadge>
           ) : (
@@ -297,7 +314,7 @@ function ComplianceOverview({ versions }: { versions: Version[] }) {
           )}
         </div>
       </div>
-      <dl className="grid grid-cols-3 gap-2">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {stats.map((stat) => (
           <div key={stat.label} className="flex min-w-0 flex-col gap-0.5 rounded-md border border-border bg-card px-2.5 py-2">
             <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -366,9 +383,20 @@ function ItemRow({ item, access, closed, busy, onAct, onApprove, oversight }: { 
   );
 }
 
-function NewVersionDialog({ open, projectId, onClose, onDone }: { open: boolean; projectId: string; onClose: () => void; onDone: () => void }) {
+function NewVersionDialog({
+  open,
+  projectId,
+  classification,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  projectId: string;
+  classification: ProjectClassification | null;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const [label, setLabel] = useState("");
-  const [nature, setNature] = useState<WritableNature>("SISTEMAS");
   const [notes, setNotes] = useState("");
   const [touched, setTouched] = useState(false);
   const { busy, run } = useAction(() => {
@@ -376,6 +404,7 @@ function NewVersionDialog({ open, projectId, onClose, onDone }: { open: boolean;
     onClose();
   });
   const error = versionLabelError(label);
+  const classificationLabel = classification ? NATURE_LABEL[classification] : "Não definida";
 
   useEffect(() => {
     if (open) {
@@ -393,7 +422,7 @@ function NewVersionDialog({ open, projectId, onClose, onDone }: { open: boolean;
           icon={PackagePlus}
           title="Nova versão da entrega"
           description="Checklist copiado do modelo publicado."
-          details="O checklist é copiado da revisão publicada do modelo da natureza escolhida. Modelos posteriores não alteram esta versão."
+          details="O checklist é copiado da revisão publicada do modelo correspondente à classificação do projeto. Alterações posteriores no modelo não modificam esta versão."
           onClose={onClose}
           closeDisabled={busy}
         />
@@ -404,8 +433,8 @@ function NewVersionDialog({ open, projectId, onClose, onDone }: { open: boolean;
             {touched && error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label>Natureza</Label>
-            <OptionCombobox label="Natureza" value={nature} onChange={(value) => setNature(value as WritableNature)} options={NATURES.map((value) => ({ value, label: NATURE_LABEL[value] }))} />
+            <Label>Classificação do projeto</Label>
+            <p className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-xs text-foreground">{classificationLabel}</p>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="delivery-version-notes">Observações (opcional)</Label>
@@ -416,12 +445,12 @@ function NewVersionDialog({ open, projectId, onClose, onDone }: { open: boolean;
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancelar</Button>
           <Button
             type="button"
-            disabled={busy}
+            disabled={busy || !classification}
             onClick={() => {
               setTouched(true);
-              if (error) return;
+              if (error || !classification) return;
               void run(
-                () => createDeliveryVersion(projectId, { versionLabel: label.trim(), nature, notes: notes.trim() ? notes.trim() : null }),
+                () => createDeliveryVersion(projectId, { versionLabel: label.trim(), notes: notes.trim() ? notes.trim() : null }),
                 "Versão criada.",
                 "Não foi possível criar a versão.",
               );

@@ -145,6 +145,8 @@ export type ProjectDetail = {
   name: string;
   description: string | null;
   status: ListProjects200DataItemStatus;
+  /** Classificação do modelo de checklist; null em projetos legados ainda sem definição. */
+  classification: "SISTEMAS" | "INFRAESTRUTURA" | "SEGURANCA" | "GOVERNANCA" | null;
   ownerId: string;
   ownerName: string;
   managers: string[] | null;

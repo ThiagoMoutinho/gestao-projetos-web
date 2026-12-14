@@ -10,12 +10,18 @@ import type { ListProjects200DataItemArchiveReason } from './listProjects200Data
 import type { ListProjects200DataItemOperationalState } from './listProjects200DataItemOperationalState.ts';
 import type { ListProjects200DataItemRolesItem } from './listProjects200DataItemRolesItem.ts';
 import type { ListProjects200DataItemStatus } from './listProjects200DataItemStatus.ts';
+import type { ProjectClassification } from './projectClassification.ts';
 
 export type ListProjects200DataItem = {
   id: string;
   name: string;
   /** @nullable */
   description: string | null;
+  /**
+   * Classificação do projeto para o modelo de checklist; null se ainda não definida.
+   * @nullable
+   */
+  classification: ProjectClassification | null;
   /** @nullable */
   glpiTicketId: string | null;
   /** @nullable */

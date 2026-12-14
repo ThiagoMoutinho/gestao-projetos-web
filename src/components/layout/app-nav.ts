@@ -3,7 +3,6 @@ import {
   FolderKanban,
   House,
   ListTodo,
-  PackageCheck,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -49,6 +48,11 @@ export function appPageLabel(pathname: string) {
     return "Administração";
   }
 
+  // Rota institucional preservada sem item no menu principal (acesso no contexto do projeto).
+  if (pathname === "/entregas" || pathname.startsWith("/entregas/")) {
+    return "Entregas e Homologações";
+  }
+
   return "Início";
 }
 
@@ -59,12 +63,6 @@ export const APP_NAV_GROUPS: AppNavGroup[] = [
       { href: "/", label: "Início", icon: House, enabled: true },
       { href: "/projetos", label: "Projetos", icon: FolderKanban, enabled: true },
       { href: "/minhas-tarefas", label: "Minhas Tarefas", icon: ListTodo, enabled: false },
-      {
-        href: "/entregas",
-        label: "Entregas e Homologações",
-        icon: PackageCheck,
-        enabled: true,
-      },
     ],
   },
   {

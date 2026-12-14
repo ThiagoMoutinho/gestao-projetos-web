@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   canManageTemplates,
   canAssignValidator,
+  canCreateDeliveryVersion,
   canSubmitDocuments,
   canSubmitItem,
   canValidateItem,
@@ -12,6 +13,7 @@ import {
   complianceSummary,
   conformityBadge,
   conformityPercent,
+  deliveryCreationBlockReason,
   describeHistory,
   draftError,
   draftPayload,
@@ -245,5 +247,30 @@ describe("Validador e histórico do documento", () => {
       "Designação de validador removida",
       "Dispensa formal",
     ]);
+  });
+
+  it("elegibilidade para criar versão diferencia projeto encerrado, permissão, fornecedor e classificação", () => {
+    const openWithSupplier = { closed: false, hasSupplier: true, classification: "SISTEMAS" as const };
+    const manager = access({ globalRole: "GESTOR", isProjectManager: true });
+    const supplier = access({ globalRole: "FORNECEDOR", memberRoles: ["FORNECEDOR"] });
+    const tech = access({ globalRole: "COLABORADOR", memberRoles: ["RESPONSAVEL_TECNICO"] });
+    const pmo = access({ globalRole: "PMO" });
+    const pmoAsManager = access({ globalRole: "PMO", isProjectManager: true });
+    const admin = access({ globalRole: "ADMIN" });
+    const coordinator = access({ globalRole: "COORDENADOR" });
+    const observer = access({ globalRole: "COLABORADOR", memberRoles: ["OBSERVADOR"] });
+
+    assert.equal(canCreateDeliveryVersion(manager, openWithSupplier), true);
+    assert.equal(canCreateDeliveryVersion(supplier, openWithSupplier), true);
+    assert.equal(canCreateDeliveryVersion(tech, openWithSupplier), true);
+    assert.equal(canCreateDeliveryVersion(pmoAsManager, openWithSupplier), true);
+
+    assert.equal(deliveryCreationBlockReason(pmo, openWithSupplier), "forbidden");
+    assert.equal(deliveryCreationBlockReason(admin, openWithSupplier), "forbidden");
+    assert.equal(deliveryCreationBlockReason(coordinator, openWithSupplier), "forbidden");
+    assert.equal(deliveryCreationBlockReason(observer, openWithSupplier), "forbidden");
+    assert.equal(deliveryCreationBlockReason(manager, { closed: true, hasSupplier: true, classification: "SISTEMAS" }), "closed");
+    assert.equal(deliveryCreationBlockReason(manager, { closed: false, hasSupplier: false, classification: "SISTEMAS" }), "no_supplier");
+    assert.equal(deliveryCreationBlockReason(manager, { closed: false, hasSupplier: true, classification: null }), "no_classification");
   });
 });

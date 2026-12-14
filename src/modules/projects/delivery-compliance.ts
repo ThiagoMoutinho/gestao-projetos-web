@@ -22,7 +22,7 @@ export const isWritableNature = (value: string): value is WritableNature => (NAT
 
 export const ITEM_STATUS: Record<ItemStatus, { label: string; tone: Tone; hint: string }> = {
   PENDENTE: { label: "Pendente", tone: "neutral", hint: "Documento ainda não enviado." },
-  ENVIADO: { label: "Aguardando validação", tone: "warning", hint: "Enviado: aguarda a validação do responsável técnico." },
+  ENVIADO: { label: "Em análise", tone: "warning", hint: "Evidência enviada: aguarda a validação da CTIN / responsável técnico." },
   APROVADO: { label: "Aprovado", tone: "success", hint: "Validado pelo responsável técnico." },
   REJEITADO: { label: "Rejeitado", tone: "danger", hint: "Rejeitado: é preciso reenviar o documento corrigido." },
   DISPENSADO: { label: "Dispensado", tone: "info", hint: "Dispensado formalmente pelo ADMIN ou pelo PMO, com justificativa." },
@@ -153,6 +153,36 @@ export type ViewerAccess = {
 /** Cria versões e envia documentos: dono, gestor, fornecedor, PO, desenvolvedores e responsável técnico (não PMO, ADMIN, coordenação nem observador). */
 export function canSubmitDocuments(access: ViewerAccess) {
   return access.isProjectManager || access.memberRoles.some((role) => SUBMITTER_ROLES.includes(role));
+}
+
+export type DeliveryCreationBlockReason = "closed" | "no_supplier" | "forbidden" | "no_classification";
+
+/**
+ * Motivo que impede a criação de uma nova versão de entrega neste projeto (espelho das regras da API:
+ * projeto encerrado, sem classificação, sem permissão ou sem fornecedor vinculado).
+ */
+export function deliveryCreationBlockReason(
+  access: ViewerAccess,
+  project: { closed: boolean; hasSupplier: boolean; classification?: string | null },
+): DeliveryCreationBlockReason | null {
+  if (project.closed) return "closed";
+  if (!canSubmitDocuments(access)) return "forbidden";
+  if (!project.hasSupplier) return "no_supplier";
+  if (project.classification == null || project.classification === "") return "no_classification";
+  return null;
+}
+
+/** Indica se o usuário pode criar uma nova versão de entrega neste projeto. */
+export function canCreateDeliveryVersion(
+  access: ViewerAccess,
+  project: { closed: boolean; hasSupplier: boolean; classification?: string | null },
+) {
+  return deliveryCreationBlockReason(access, project) === null;
+}
+
+/** ADMIN e PMO alteram a classificação do projeto (espelho da API). */
+export function canChangeProjectClassification(access: Pick<ViewerAccess, "globalRole">) {
+  return access.globalRole === "ADMIN" || access.globalRole === "PMO";
 }
 
 /** ADMIN e PMO dispensam documentos, com justificativa formal (registrada no histórico e na auditoria). */

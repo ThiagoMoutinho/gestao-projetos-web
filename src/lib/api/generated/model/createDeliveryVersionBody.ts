@@ -5,7 +5,6 @@
  * API para gestão de projetos
  * OpenAPI spec version: 1.0.0
  */
-import type { CreateDeliveryVersionBodyNature } from './createDeliveryVersionBodyNature.ts';
 
 export type CreateDeliveryVersionBody = {
   /**
@@ -13,8 +12,6 @@ export type CreateDeliveryVersionBody = {
      * @pattern ^[0-9]+(\.[0-9]+){0,2}$
      */
   versionLabel: string;
-  /** SISTEMAS, INFRAESTRUTURA, SEGURANCA ou GOVERNANCA. */
-  nature: CreateDeliveryVersionBodyNature;
   /**
      * @maxLength 2000
      * @nullable

@@ -145,7 +145,7 @@ export function TemplateEditorDialog({
                 <div className="flex flex-wrap items-center justify-between gap-3 sm:ml-8">
                   <label className="flex items-center gap-2 text-xs font-medium text-foreground">
                     <Checkbox checked={item.required} onCheckedChange={(value) => update(item.key, { required: value === true })} />
-                    Obrigatório para homologar
+                    Obrigatório para homologar e encerrar
                   </label>
                   {item.existing ? (
                     <span className="rounded bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground" title="Identificação do documento, preservada entre as revisões">

@@ -22,6 +22,7 @@ const TITLES: Record<WidgetId, string> = {
   resumo: "Resumo executivo",
   planejamento: "Planejamento",
   evidencias: "Evidências e Chamados",
+  conformidade: "Entregas e conformidade",
   equipe: "Equipe",
   operacao: "Pausa e paralisação",
 };

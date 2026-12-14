@@ -52,8 +52,13 @@ export function canViewProject(ctx: ProjectPermissionContext): boolean {
   return ctx.userId === ctx.ownerId || ctx.memberRoles.length > 0;
 }
 
+/** Gestão do projeto pelo papel de vínculo (DONO_PROJETO ou GESTOR), sem considerar o dono. */
+export function hasManagementRole(memberRoles: readonly GetProject200RolesItem[]): boolean {
+  return memberRoles.some((role) => MANAGEMENT_ROLES.has(role));
+}
+
 export function isProjectManager(ctx: ProjectPermissionContext): boolean {
-  return ctx.userId === ctx.ownerId || ctx.memberRoles.some((role) => MANAGEMENT_ROLES.has(role));
+  return ctx.userId === ctx.ownerId || hasManagementRole(ctx.memberRoles);
 }
 
 /**

@@ -11,6 +11,7 @@ import type { GetProject200OperationalState } from './getProject200OperationalSt
 import type { GetProject200Owner } from './getProject200Owner.ts';
 import type { GetProject200RolesItem } from './getProject200RolesItem.ts';
 import type { GetProject200Status } from './getProject200Status.ts';
+import type { ProjectClassification } from './projectClassification.ts';
 
 export type GetProject200 = {
   id: string;
@@ -21,6 +22,11 @@ export type GetProject200 = {
   glpiTicketId: string | null;
   /** @nullable */
   pmoGlpiTicketId: string | null;
+  /**
+     * Classificação do projeto para o modelo de checklist; null se ainda não definida.
+     * @nullable
+     */
+  classification: ProjectClassification | null;
   ownerId: string;
   status: GetProject200Status;
   /** Estado operacional (NORMAL / PAUSADO / PARALISADO), independente da saúde/prazo. */

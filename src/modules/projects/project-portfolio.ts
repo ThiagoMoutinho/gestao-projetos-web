@@ -80,6 +80,8 @@ export type ProjectListRow = {
   id: string;
   name: string;
   description: string | null;
+  /** Classificação do modelo de checklist; null se ainda não definida. */
+  classification: "SISTEMAS" | "INFRAESTRUTURA" | "SEGURANCA" | "GOVERNANCA" | null;
   glpiTicketId: string | null;
   /** Situação calculada pela EAP; null quando não pôde ser consultada. É a usada em selos, filtros e indicadores. */
   status: ProjectStatus | null;

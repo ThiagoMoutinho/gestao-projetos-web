@@ -48,6 +48,7 @@ export async function loadProjectDetail(id: string): Promise<ProjectDetail> {
     name: project.name,
     description: project.description,
     status: project.status,
+    classification: project.classification,
     ownerId: project.ownerId,
     ownerName: project.owner.name.trim() || "Não informado",
     managers,

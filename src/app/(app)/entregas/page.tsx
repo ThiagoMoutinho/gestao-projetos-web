@@ -11,7 +11,12 @@ export const metadata: Metadata = {
   description: "Entregas dos projetos visíveis para o acesso atual",
 };
 
-export default async function DeliveriesRoute() {
+export default async function DeliveriesRoute({
+  searchParams,
+}: {
+  searchParams: Promise<{ projeto?: string }>;
+}) {
+  const { projeto } = await searchParams;
   let snapshot: Awaited<ReturnType<typeof loadDeliveries>> | null = null;
   let message = "";
   try {
@@ -21,7 +26,15 @@ export default async function DeliveriesRoute() {
   }
   if (snapshot) {
     const role = (await getServerSession()).data?.user?.role;
-    return <DeliveriesPage snapshot={snapshot} viewerRole={typeof role === "string" ? role : ""} />;
+    const initialProjectId =
+      typeof projeto === "string" && snapshot.projects.some((project) => project.id === projeto) ? projeto : "";
+    return (
+      <DeliveriesPage
+        snapshot={snapshot}
+        viewerRole={typeof role === "string" ? role : ""}
+        initialProjectId={initialProjectId}
+      />
+    );
   }
   return <DeliveriesPageError message={message || "A consulta das entregas falhou."} />;
 }

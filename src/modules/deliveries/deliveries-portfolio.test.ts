@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   collectProjectDeliveries,
+  deliveryChecklistCounts,
   deliveryLastActivity,
   deliveryStatus,
   deliverySuppliers,
@@ -59,6 +60,22 @@ describe("indicadores", () => {
   });
   it("lista vazia zera tudo", () => {
     assert.deepEqual(deliveryTotals([]), { total: 0, conforming: 0, inHomologation: 0, withPendency: 0 });
+  });
+});
+
+describe("progresso do checklist", () => {
+  it("separa concluídos, em aberto e o que precisa de correção", () => {
+    assert.deepEqual(
+      deliveryChecklistCounts({ approved: 2, dispensed: 1, pending: 1, awaitingValidation: 1, rejected: 1 }),
+      { completed: 3, open: 3, toCorrect: 1 },
+    );
+  });
+  it("versão sem movimento fica zerada", () => {
+    assert.deepEqual(deliveryChecklistCounts({ approved: 0, dispensed: 0, pending: 0, awaitingValidation: 0, rejected: 0 }), {
+      completed: 0,
+      open: 0,
+      toCorrect: 0,
+    });
   });
 });
 

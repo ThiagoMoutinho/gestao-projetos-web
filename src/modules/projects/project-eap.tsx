@@ -523,7 +523,13 @@ export function ProjectEap({
                 <ArrowLeft aria-hidden="true" /> Visão Geral
               </Button>
             ) : null}
-            <CreateMenu phases={items} enabled={access.canCreateItems} onCreate={setCreate} onImport={() => setImporting(true)} importBlocked={items.length > 0} />
+            <CreateMenu
+              phases={items}
+              enabled={access.canCreateItems}
+              onCreate={setCreate}
+              onImport={() => setImporting(true)}
+              importBlocked={items.length > 0}
+            />
           </div>
         }
       >

@@ -50,7 +50,7 @@ const STAGE_VISUAL: Record<HomologationStage, { icon: typeof ClipboardCheck; ton
   AGUARDANDO_VALIDACAO: {
     icon: ClipboardCheck,
     tone: "bg-status-validation-soft text-status-validation-ink ring-status-validation/30",
-    hint: "Ação do PMO",
+    hint: "Precisa de análise",
     empty: "Nenhuma entrega aguarda validação no momento.",
     action: "Validar no projeto",
   },
@@ -64,7 +64,7 @@ const STAGE_VISUAL: Record<HomologationStage, { icon: typeof ClipboardCheck; ton
   HOMOLOGADA: {
     icon: CircleCheck,
     tone: "bg-success/15 text-success-foreground ring-success/30",
-    hint: "Checklist concluído",
+    hint: "Validação concluída",
     empty: "Nenhuma entrega foi homologada ainda.",
     action: "Ver no projeto",
   },
@@ -79,14 +79,18 @@ export function HomologationsView({
   rows,
   projects,
   onOpen,
+  scopedProjectId,
 }: {
   rows: DeliveryRecord[];
   projects: Array<{ id: string; name: string }>;
   onOpen: (record: DeliveryRecord) => void;
+  /** Quando definido, a fila fica restrita a esse projeto (sem filtro de projeto). */
+  scopedProjectId?: string;
 }) {
+  const scoped = Boolean(scopedProjectId);
   const [stage, setStage] = useState<HomologationStage | "">("");
   const [query, setQuery] = useState("");
-  const [projectId, setProjectId] = useState("");
+  const [projectId, setProjectId] = useState(scopedProjectId ?? "");
   const [supplier, setSupplier] = useState("");
   const [sort, setSort] = useState<HomologationSort>("priority");
   const [pageSize, setPageSize] = useState(5);
@@ -98,13 +102,14 @@ export function HomologationsView({
     () => deliverySuppliers(rows.filter((row) => homologationStage(row.status) !== null)),
     [rows],
   );
+  const effectiveProjectId = scopedProjectId ?? projectId;
   const visible = useMemo(
-    () => filterHomologations(rows, { query, projectId, supplier, stage, sort }),
-    [rows, query, projectId, supplier, stage, sort],
+    () => filterHomologations(rows, { query, projectId: effectiveProjectId, supplier, stage, sort }),
+    [rows, query, effectiveProjectId, supplier, stage, sort],
   );
   const paged = paginate(visible, page, pageSize);
-  const filtered = query.trim() !== "" || projectId !== "" || supplier !== "" || stage !== "";
-  const onlyStage = stage !== "" && query.trim() === "" && projectId === "" && supplier === "";
+  const filtered = query.trim() !== "" || (!scoped && projectId !== "") || supplier !== "" || stage !== "";
+  const onlyStage = stage !== "" && query.trim() === "" && (scoped || projectId === "") && supplier === "";
   const projectOptions = [{ value: "", label: "Todos os projetos" }, ...projects.map((project) => ({ value: project.id, label: project.name }))];
   const supplierOptions = [{ value: "", label: "Todos os fornecedores" }, ...suppliers.map((name) => ({ value: name, label: name }))];
 
@@ -114,7 +119,7 @@ export function HomologationsView({
   }
   function clear() {
     setQuery("");
-    setProjectId("");
+    if (!scoped) setProjectId("");
     setSupplier("");
     pick("");
   }
@@ -175,17 +180,19 @@ export function HomologationsView({
               className="h-10 pl-9"
             />
           </div>
-          <div className="w-full sm:w-52">
-            <OptionCombobox
-              label="Filtrar por projeto"
-              value={projectId}
-              onChange={(value) => {
-                setProjectId(value);
-                setPage(1);
-              }}
-              options={projectOptions}
-            />
-          </div>
+          {scoped ? null : (
+            <div className="w-full sm:w-52">
+              <OptionCombobox
+                label="Filtrar por projeto"
+                value={projectId}
+                onChange={(value) => {
+                  setProjectId(value);
+                  setPage(1);
+                }}
+                options={projectOptions}
+              />
+            </div>
+          )}
           {suppliers.length > 0 ? (
             <div className="w-full sm:w-48">
               <OptionCombobox
@@ -254,15 +261,16 @@ export function HomologationsView({
           </div>
         ) : (
           <div className="relative w-full min-w-0 overflow-x-auto border-t border-border">
-            <table className="w-full text-left">
+            <table className="w-full text-left lg:min-w-[980px]">
               <thead className="bg-muted/50 text-label font-semibold tracking-[0.06em] text-muted-foreground uppercase">
                 <tr className="border-b border-border">
                   <th scope="col" className="py-3 pr-2.5 pl-4">Entrega</th>
                   <th scope="col" className="hidden px-2.5 py-3 md:table-cell">Projeto</th>
-                  <th scope="col" className="hidden px-2.5 py-3 xl:table-cell">Fornecedor</th>
+                  <th scope="col" className="hidden px-2.5 py-3 lg:table-cell">Fornecedor</th>
                   <th scope="col" className="hidden px-2.5 py-3 xl:table-cell">Validador</th>
-                  <th scope="col" className="hidden px-2.5 py-3 lg:table-cell">Documentos</th>
-                  <th scope="col" className="px-2.5 py-3">Etapa</th>
+                  <th scope="col" className="hidden px-2.5 py-3 lg:table-cell">Último envio</th>
+                  <th scope="col" className="hidden px-2.5 py-3 md:table-cell">Espera</th>
+                  <th scope="col" className="px-2.5 py-3">Situação</th>
                   <th scope="col" className="px-3 py-3 text-right"><span className="sr-only">Ações</span></th>
                 </tr>
               </thead>
@@ -271,70 +279,82 @@ export function HomologationsView({
                   const current = homologationStage(record.status) ?? "AGUARDANDO_VALIDACAO";
                   const visual = STAGE_VISUAL[current];
                   const StageIcon = visual.icon;
-                  const conformity = record.version.conformity;
-                  const settled = conformity.approved + conformity.dispensed;
                   const validators = homologationValidators(record.version);
                   const waitingDays = current === "AGUARDANDO_VALIDACAO" ? homologationWaitingDays(record.version.items) : null;
                   const submittedAt = homologationLastSubmittedAt(record.version.items);
+                  const supplierLabel = record.suppliers.length > 0 ? record.suppliers.join(", ") : "Não informado";
+                  const validatorLabel = validators.length > 0 ? validators.join(", ") : "Não designado";
+                  const waitingLabel =
+                    current === "AGUARDANDO_VALIDACAO"
+                      ? waitingDays === null
+                        ? "Aguardando análise"
+                        : waitingDays === 0
+                          ? "Enviada hoje"
+                          : waitingDays === 1
+                            ? "Há 1 dia"
+                            : `Há ${waitingDays} dias`
+                      : current === "DEVOLVIDA"
+                        ? "Com o responsável"
+                        : "Concluída";
+                  const accent =
+                    current === "AGUARDANDO_VALIDACAO"
+                      ? "border-l-status-validation"
+                      : current === "DEVOLVIDA"
+                        ? "border-l-status-critical"
+                        : "border-l-status-done";
                   return (
                     <tr
                       key={record.id}
                       onClick={() => onOpen(record)}
                       className={cn(
                         "cursor-pointer border-b border-border/60 transition-colors duration-150 last:border-b-0 hover:bg-muted/40 motion-reduce:transition-none dark:border-border",
-                        current === "AGUARDANDO_VALIDACAO" && "bg-primary/[0.03]",
                         current === "DEVOLVIDA" && "bg-status-critical-soft/20",
+                        current === "AGUARDANDO_VALIDACAO" && "bg-status-validation-soft/20",
                       )}
                     >
-                      <td className="max-w-[20rem] py-3 pr-2.5 pl-4">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ring-1 ring-black/5 ring-inset dark:ring-white/10 ${visual.tone}`} aria-hidden="true">
+                      <td className={cn("max-w-[20rem] border-l-[3px] py-3 pr-2.5 pl-4", accent)}>
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full ring-1 ring-inset", visual.tone)} aria-hidden="true">
                             <StageIcon className="size-4" />
                           </span>
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-foreground">{deliveryTitle(record)}</p>
                             <p className="truncate text-xs text-muted-foreground">{NATURE_LABEL[record.nature]}</p>
                             <p className="truncate text-xs text-muted-foreground md:hidden">{record.projectName}</p>
+                            <p className="truncate text-xs text-muted-foreground lg:hidden">{supplierLabel}</p>
+                            <p className="truncate text-xs text-muted-foreground md:hidden">{validatorLabel}</p>
+                            <p className="mt-1 text-[11px] text-muted-foreground md:hidden">{waitingLabel}</p>
                           </div>
                         </div>
                       </td>
                       <td className="hidden max-w-[14rem] px-2.5 py-3 text-sm md:table-cell">
                         <span className="block truncate" title={record.projectName}>{record.projectName}</span>
                       </td>
-                      <td className="hidden max-w-[11rem] px-2.5 py-3 text-sm xl:table-cell">
+                      <td className="hidden max-w-[11rem] px-2.5 py-3 text-sm lg:table-cell">
                         <span className="block truncate" title={record.suppliers.join(", ")}>
                           {record.suppliers.length > 0 ? record.suppliers.join(", ") : <span className="text-muted-foreground">Não informado</span>}
                         </span>
                       </td>
                       <td className="hidden max-w-[11rem] px-2.5 py-3 text-sm xl:table-cell">
                         <span className="block truncate" title={validators.join(", ")}>
-                          {validators.length > 0 ? validators.join(", ") : <span className="text-muted-foreground">—</span>}
+                          {validators.length > 0 ? validators.join(", ") : <span className="text-muted-foreground">Não designado</span>}
                         </span>
                       </td>
-                      <td className="hidden px-2.5 py-3 text-xs lg:table-cell">
-                        <p className="font-medium text-foreground">
-                          {settled} de {record.documents} {settled === 1 ? "decidido" : "decididos"}
-                        </p>
-                        <p className="text-muted-foreground">
-                          {conformity.awaitingValidation} aguardando · {conformity.rejected} {conformity.rejected === 1 ? "rejeitado" : "rejeitados"}
-                        </p>
+                      <td className="hidden px-2.5 py-3 text-sm whitespace-nowrap lg:table-cell">
                         {submittedAt ? (
-                          <p className="text-[11px] text-muted-foreground" title={`Último envio: ${stamp(submittedAt)}`}>
-                            Enviado em {shortDay(submittedAt)}
-                          </p>
-                        ) : null}
+                          <span title={`Último envio: ${stamp(submittedAt)}`}>{shortDay(submittedAt)}</span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="hidden max-w-[11rem] px-2.5 py-3 text-xs md:table-cell">
+                        <span className={cn("block font-medium whitespace-nowrap", current === "AGUARDANDO_VALIDACAO" ? "text-status-validation-ink" : "text-muted-foreground")}>{waitingLabel}</span>
+                        <span className="mt-0.5 block truncate text-[11px] text-muted-foreground xl:hidden" title={validatorLabel}>{validatorLabel}</span>
                       </td>
                       <td className="px-2.5 py-3">
-                        <div className="flex flex-col items-start gap-1">
-                          <ToneBadge tone={DELIVERY_STATUS[record.status].tone} title={HOMOLOGATION_STAGE[current].hint}>
-                            {HOMOLOGATION_STAGE[current].badge}
-                          </ToneBadge>
-                          {waitingDays !== null ? (
-                            <span className="text-[11px] text-muted-foreground">
-                              {waitingDays === 0 ? "Enviada hoje" : waitingDays === 1 ? "Aguardando há 1 dia" : `Aguardando há ${waitingDays} dias`}
-                            </span>
-                          ) : null}
-                        </div>
+                        <ToneBadge tone={DELIVERY_STATUS[record.status].tone} title={HOMOLOGATION_STAGE[current].hint}>
+                          {HOMOLOGATION_STAGE[current].badge}
+                        </ToneBadge>
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex items-center justify-end gap-1">
@@ -362,7 +382,7 @@ export function HomologationsView({
                             <TooltipTrigger
                               render={
                                 <Link
-                                  href={`/projetos/${record.projectId}`}
+                                  href={`/projetos/${record.projectId}?entregas=1`}
                                   aria-label={`${visual.action}: ${deliveryTitle(record)} de ${record.projectName}`}
                                   onClick={(event) => event.stopPropagation()}
                                   className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "text-muted-foreground hover:text-primary")}

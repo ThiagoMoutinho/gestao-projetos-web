@@ -4,12 +4,12 @@ import {
   CalendarDays,
   ChevronRight,
   FileText,
-  Flag,
   History,
   ChevronDown,
   FolderKanban,
   LayoutDashboard,
   Network,
+  PackageCheck,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -161,21 +161,31 @@ function NavItem({ item, pathname }: { item: AppNavItem; pathname: string }) {
 }
 
 const PROJECT_NAV_UNAVAILABLE: ReadonlyArray<{ label: string; icon: LucideIcon }> = [
-  { label: "Entregas e Homologações", icon: Flag },
   { label: "Histórico Executivo", icon: History },
   { label: "Documentos", icon: FileText },
   { label: "Equipe", icon: Users },
 ];
 
 /** Itens do projeto: só habilitados quando a rota aponta para um projeto acessível (`projectId`). */
-function ProjectNav({ projectId, eapOpen, scheduleOpen }: { projectId: string | undefined; eapOpen: boolean; scheduleOpen: boolean }) {
+function ProjectNav({
+  projectId,
+  eapOpen,
+  scheduleOpen,
+  deliveriesOpen,
+}: {
+  projectId: string | undefined;
+  eapOpen: boolean;
+  scheduleOpen: boolean;
+  deliveriesOpen: boolean;
+}) {
   const router = useRouter();
   const eapActive = Boolean(projectId && eapOpen);
   const scheduleActive = Boolean(projectId && scheduleOpen);
-  const overviewActive = Boolean(projectId && !eapOpen && !scheduleOpen);
+  const deliveriesActive = Boolean(projectId && deliveriesOpen);
+  const overviewActive = Boolean(projectId && !eapOpen && !scheduleOpen && !deliveriesOpen);
   const disabledProps = { "aria-disabled": true } as const;
 
-  function open(aba?: "eap" | "cronograma") {
+  function open(aba?: "eap" | "cronograma" | "entregas") {
     if (projectId) {
       router.push(`/projetos/${projectId}${aba ? `?aba=${aba}` : ""}`);
     }
@@ -221,6 +231,18 @@ function ProjectNav({ projectId, eapOpen, scheduleOpen }: { projectId: string | 
               >
                 <CalendarDays className="size-4 shrink-0" />
                 <span>Cronograma</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                className={cn("cursor-pointer", !projectId && "aria-disabled:pointer-events-auto")}
+                isActive={deliveriesActive}
+                tooltip={projectId ? "Entregas e Homologações" : "Entregas e Homologações, selecione um projeto"}
+                onClick={() => open("entregas")}
+                {...(projectId ? {} : disabledProps)}
+              >
+                <PackageCheck className="size-4 shrink-0" />
+                <span>Entregas e Homologações</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
             {PROJECT_NAV_UNAVAILABLE.map(({ label, icon: Icon }) => (
@@ -304,11 +326,13 @@ function ProjectSwitcher({
   currentProject,
   eapOpen,
   scheduleOpen,
+  deliveriesOpen,
 }: {
   projects: SwitcherOption[] | null;
   currentProject: string | undefined;
   eapOpen: boolean;
   scheduleOpen: boolean;
+  deliveriesOpen: boolean;
 }) {
   const router = useRouter();
   const selected = projects?.find((option) => option.value === currentProject) ?? null;
@@ -317,7 +341,8 @@ function ProjectSwitcher({
     if (!id || id === currentProject) {
       return;
     }
-    router.push(`/projetos/${id}${eapOpen ? "?aba=eap" : scheduleOpen ? "?aba=cronograma" : ""}`);
+    const aba = eapOpen ? "?aba=eap" : scheduleOpen ? "?aba=cronograma" : deliveriesOpen ? "?aba=entregas" : "";
+    router.push(`/projetos/${id}${aba}`);
   }
 
   if (projects === null || projects.length === 0) {
@@ -408,6 +433,7 @@ export function AppSidebar({ className }: { className?: string }) {
   const tab = useSearchParams().get("aba");
   const eapOpen = tab === "eap";
   const scheduleOpen = tab === "cronograma";
+  const deliveriesOpen = tab === "entregas";
   const { projects: accessible } = useAccessibleProjects();
   const { canViewAdmin, loading: capsLoading } = useAdminCapabilities();
   const projects: SwitcherOption[] | null = useMemo(
@@ -426,19 +452,35 @@ export function AppSidebar({ className }: { className?: string }) {
       })),
     [canViewAdmin, capsLoading],
   );
+  // Id na URL: a página do projeto já validou o acesso no servidor. A navegação interna usa esse id
+  // mesmo se a lista do seletor ainda estiver carregando ou tiver falhado (ex.: falha temporária da API).
   const routeProject = pathname.match(/^\/projetos\/([^/]+)$/)?.[1];
-  const currentProject = routeProject && projects?.some((project) => project.value === routeProject) ? routeProject : undefined;
+  const switcherProject =
+    routeProject && projects?.some((project) => project.value === routeProject) ? routeProject : undefined;
 
   return (
     <Sidebar collapsible="icon" className={className}>
       <SidebarHeader className="overflow-hidden">
-        <ProjectSwitcher projects={projects} currentProject={currentProject} eapOpen={eapOpen} scheduleOpen={scheduleOpen} />
+        <ProjectSwitcher
+          projects={projects}
+          currentProject={switcherProject}
+          eapOpen={eapOpen}
+          scheduleOpen={scheduleOpen}
+          deliveriesOpen={deliveriesOpen}
+        />
       </SidebarHeader>
       <SidebarContent className="relative">
         <SidebarActiveIndicator />
         {navGroups.map((group) => (
           <Fragment key={group.label}>
-            {group.label === "Gestão" ? <ProjectNav projectId={currentProject} eapOpen={eapOpen} scheduleOpen={scheduleOpen} /> : null}
+            {group.label === "Gestão" ? (
+              <ProjectNav
+                projectId={routeProject}
+                eapOpen={eapOpen}
+                scheduleOpen={scheduleOpen}
+                deliveriesOpen={deliveriesOpen}
+              />
+            ) : null}
             <SidebarGroup className={GROUP_DIVIDER}>
               <SidebarGroupLabel className={GROUP_LABEL}>{group.label}</SidebarGroupLabel>
               <SidebarGroupContent>

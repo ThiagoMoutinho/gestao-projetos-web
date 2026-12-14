@@ -1,6 +1,6 @@
 "use client";
 
-import { ListChecks, CircleAlert, CircleCheck, Clock, ExternalLink, Eye, PackageCheck, PackagePlus, Plus, RotateCcw, Search, SearchX, TriangleAlert } from "lucide-react";
+import { CircleAlert, CircleCheck, Clock, ExternalLink, Eye, PackageCheck, PackagePlus, Plus, RotateCcw, Search, SearchX, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
@@ -14,18 +14,19 @@ import { Dialog } from "@/components/ui/dialog";
 import { EditDialogBody, EditDialogContent, EditDialogFooter, EditDialogHeader } from "@/components/ui/edit-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { NATURE_LABEL } from "@/modules/projects/delivery-compliance";
+import { conformityPercent, NATURE_LABEL, type DeliveryCreationBlockReason } from "@/modules/projects/delivery-compliance";
 import { stamp } from "@/modules/projects/institutional-shared";
 import { OVERVIEW_CARD, SectionEmpty } from "@/modules/projects/overview-panel";
 import { paginate } from "@/modules/projects/project-portfolio";
 
-import { DELIVERY_STATUS, deliveryLastActivity, deliverySuppliers, deliveryTitle, deliveryTotals, filterDeliveries, type DeliverySort, type DeliveryStatus } from "./deliveries-portfolio";
+import { DELIVERY_STATUS, deliveryChecklistCounts, deliveryLastActivity, deliverySuppliers, deliveryTitle, deliveryTotals, filterDeliveries, type DeliverySort, type DeliveryStatus } from "./deliveries-portfolio";
+import { DeliveryFlow } from "./delivery-flow";
 import { DeliveryPagination } from "./delivery-pagination";
 import { DeliverySheet, ToneBadge } from "./delivery-sheet";
 import { HomologationsView } from "./homologations-view";
-import { TemplatesView } from "./templates-view";
 import type { DeliveriesSnapshot, DeliveryRecord } from "./load-deliveries";
 
 const STATUS_OPTIONS = [{ value: "", label: "Todos os status" }, ...(Object.keys(DELIVERY_STATUS) as DeliveryStatus[]).map((value) => ({ value, label: DELIVERY_STATUS[value].label }))];
@@ -35,6 +36,17 @@ const SORT_OPTIONS: Array<{ value: DeliverySort; label: string }> = [
   { value: "project", label: "Projeto (A–Z)" },
   { value: "oldest", label: "Mais antigas" },
 ];
+
+const CREATION_BLOCK: Record<DeliveryCreationBlockReason, string> = {
+  closed: "Projeto encerrado não aceita novas versões de entrega.",
+  forbidden: "Somente a gestão, a equipe técnica ou o fornecedor vinculados ao projeto registram versões.",
+  no_supplier: "A conformidade de entrega se aplica a projetos com fornecedor vinculado.",
+  no_classification: "Defina a classificação do projeto em Editar projeto antes de registrar uma versão. O histórico já existente continua consultável.",
+};
+
+function creationBlockMessage(reason: DeliveryCreationBlockReason | null | undefined) {
+  return reason ? CREATION_BLOCK[reason] : "As versões de entrega são criadas pela gestão, equipe técnica ou fornecedor vinculados a cada projeto.";
+}
 
 const shortDay = (value: string) => {
   const date = new Date(value);
@@ -97,16 +109,55 @@ function Kpi({
   );
 }
 
+function ChecklistMeter({ conformity, documents }: { conformity: DeliveryRecord["version"]["conformity"]; documents: number }) {
+  if (documents === 0) {
+    return <p className="text-xs text-muted-foreground">Sem documentos no checklist</p>;
+  }
+  const counts = deliveryChecklistCounts(conformity);
+  const percent = conformityPercent(conformity);
+  return (
+    <div className="min-w-[8.5rem] max-w-[12rem]">
+      <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px]">
+        <span className="font-medium text-foreground tabular-nums">{counts.completed} concluídos</span>
+        <span className="text-muted-foreground tabular-nums">{counts.open} em aberto</span>
+      </div>
+      <Progress value={percent} aria-label={`${percent}% dos documentos obrigatórios atendidos`} className="**:data-[slot=progress-track]:h-1.5" />
+      {counts.toCorrect > 0 ? (
+        <p className="mt-1 text-[11px] font-medium text-status-critical-ink">
+          {counts.toCorrect === 1 ? "1 documento a corrigir" : `${counts.toCorrect} documentos a corrigir`}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /**
- * Tela institucional Entregas e Homologações. Etapa 1: aba Entregas (indicadores, busca, filtros, tabela e paginação) com o painel
- * de detalhes. Homologações e Modelos de checklist aparecem no menu das abas, desativadas, até as próximas etapas.
+ * Tela institucional Entregas e Homologações: fluxo operacional, versões visíveis e fila de homologação.
+ * Indicadores, busca, filtros e o painel de detalhes
+ * reutilizam as regras já calculadas pela API. Ações de validar continuam no projeto.
  */
-export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesSnapshot; viewerRole: string }) {
+export function DeliveriesPage({
+  snapshot,
+  viewerRole: _viewerRole,
+  initialProjectId = "",
+  scopedProjectId,
+}: {
+  snapshot: DeliveriesSnapshot;
+  viewerRole: string;
+  /** Filtro inicial de projeto (ex.: link legado `/entregas?projeto=`). */
+  initialProjectId?: string;
+  /**
+   * Quando definido, a tela fica restrita a esse projeto (seção interna do projeto):
+   * sem filtro de projeto e sem misturar registros de outros.
+   */
+  scopedProjectId?: string;
+}) {
   const router = useRouter();
   const [, startTransition] = useTransition();
-  const [tab, setTab] = useState<"entregas" | "homologacoes" | "modelos">("entregas");
+  const scoped = Boolean(scopedProjectId);
+  const [tab, setTab] = useState<"entregas" | "homologacoes">("entregas");
   const [query, setQuery] = useState("");
-  const [projectId, setProjectId] = useState("");
+  const [projectId, setProjectId] = useState(scopedProjectId ?? initialProjectId);
   const [supplier, setSupplier] = useState("");
   const [status, setStatus] = useState<DeliveryStatus | "">("");
   const [sort, setSort] = useState<DeliverySort>("recent");
@@ -115,19 +166,23 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
   const [selected, setSelected] = useState<DeliveryRecord | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [newProject, setNewProject] = useState("");
+  const [newProject, setNewProject] = useState(scopedProjectId ?? "");
 
   const totals = useMemo(() => deliveryTotals(snapshot.rows), [snapshot.rows]);
   const homologationTotal = totals.conforming + totals.inHomologation + totals.withPendency;
   const suppliers = useMemo(() => deliverySuppliers(snapshot.rows), [snapshot.rows]);
+  const effectiveProjectId = scopedProjectId ?? projectId;
   const visible = useMemo(
-    () => filterDeliveries(snapshot.rows, { query, projectId, supplier, status, sort }),
-    [snapshot.rows, query, projectId, supplier, status, sort],
+    () => filterDeliveries(snapshot.rows, { query, projectId: effectiveProjectId, supplier, status, sort }),
+    [snapshot.rows, query, effectiveProjectId, supplier, status, sort],
   );
   const paged = paginate(visible, page, pageSize);
-  const filtered = query.trim() !== "" || projectId !== "" || supplier !== "" || status !== "";
+  const filtered = query.trim() !== "" || (!scoped && projectId !== "") || supplier !== "" || status !== "";
   const projectOptions = [{ value: "", label: "Todos os projetos" }, ...snapshot.projects.map((project) => ({ value: project.id, label: project.name }))];
   const supplierOptions = [{ value: "", label: "Todos os fornecedores" }, ...suppliers.map((name) => ({ value: name, label: name }))];
+  const canCreateHere = scoped
+    ? snapshot.eligibleProjects.some((project) => project.id === scopedProjectId)
+    : snapshot.eligibleProjects.length > 0;
 
   function open(record: DeliveryRecord) {
     setSelected(record);
@@ -135,10 +190,18 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
   }
   function clear() {
     setQuery("");
-    setProjectId("");
+    if (!scoped) setProjectId("");
     setSupplier("");
     setStatus("");
     setPage(1);
+  }
+
+  function startCreate() {
+    if (scoped && scopedProjectId) {
+      startTransition(() => router.push(`/projetos/${scopedProjectId}?entregas=1`));
+      return;
+    }
+    setCreating(true);
   }
 
   return (
@@ -150,15 +213,23 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
           </div>
           <div className="min-w-0">
             <h1 className="text-2xl leading-[1.2] font-semibold tracking-[-0.025em] text-foreground">Entregas e Homologações</h1>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">Acompanhe as entregas dos projetos, as homologações e os modelos de checklist.</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {scoped
+                ? "Versões de entrega e fila de homologação deste projeto."
+                : "Visão consolidada das versões visíveis e da fila de homologação."}
+            </p>
           </div>
         </div>
-        <Button type="button" onClick={() => setCreating(true)} disabled={snapshot.projects.length === 0}>
-          <Plus aria-hidden="true" /> Nova entrega
-        </Button>
+        {canCreateHere ? (
+          <Button type="button" onClick={startCreate}>
+            <Plus aria-hidden="true" /> Nova entrega
+          </Button>
+        ) : null}
       </header>
 
-      <Tabs value={tab} onValueChange={(value) => setTab(value as "entregas" | "homologacoes" | "modelos")}>
+      {scoped ? null : <DeliveryFlow />}
+
+      <Tabs value={tab} onValueChange={(value) => setTab(value as "entregas" | "homologacoes")}>
         <TabsList aria-label="Seções de Entregas e Homologações" className="h-10 w-full justify-start gap-0.5 bg-muted p-1 sm:w-max">
           <TabsTrigger value="entregas" className="flex-1 gap-2 px-3.5 text-body sm:flex-none">
             <PackageCheck aria-hidden="true" />
@@ -173,10 +244,6 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
             {homologationTotal > 0 ? (
               <span className="rounded-full bg-primary/10 px-1.5 py-px text-[11px] font-semibold tabular-nums text-primary">{homologationTotal}</span>
             ) : null}
-          </TabsTrigger>
-          <TabsTrigger value="modelos" className="flex-1 gap-2 px-3.5 text-body sm:flex-none">
-            <ListChecks aria-hidden="true" />
-            Modelos de checklist
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -197,7 +264,7 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
           hint="Todas as versões"
           value={totals.total}
           tone="primary"
-          selected={false}
+          selected={status === ""}
           onClick={() => {
             setStatus("");
             setPage(1);
@@ -256,17 +323,19 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
               className="h-10 pl-9"
             />
           </div>
-          <div className="w-full sm:w-52">
-            <OptionCombobox
-              label="Filtrar por projeto"
-              value={projectId}
-              onChange={(value) => {
-                setProjectId(value);
-                setPage(1);
-              }}
-              options={projectOptions}
-            />
-          </div>
+          {scoped ? null : (
+            <div className="w-full sm:w-52">
+              <OptionCombobox
+                label="Filtrar por projeto"
+                value={projectId}
+                onChange={(value) => {
+                  setProjectId(value);
+                  setPage(1);
+                }}
+                options={projectOptions}
+              />
+            </div>
+          )}
           {suppliers.length > 0 ? (
             <div className="w-full sm:w-48">
               <OptionCombobox
@@ -316,12 +385,20 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
             <SectionEmpty
               icon={PackagePlus}
               tone="blue"
-              title="Nenhuma entrega registrada nos projetos que você acompanha"
-              description="As entregas (versões do produto com checklist de documentos) são criadas dentro de cada projeto, no cartão Conformidade de Entrega."
+              title={scoped ? "Nenhuma entrega registrada neste projeto" : "Nenhuma entrega registrada nos projetos que você acompanha"}
+              description={
+                canCreateHere
+                  ? scoped
+                    ? "Abra a Conformidade de Entrega para registrar a primeira versão. O checklist segue a classificação do projeto."
+                    : "Escolha um projeto elegível para abrir a Conformidade de Entrega e registrar a primeira versão."
+                  : scoped
+                    ? creationBlockMessage(snapshot.creationBlock)
+                    : "As versões de entrega são criadas pela gestão, equipe técnica ou fornecedor vinculados a cada projeto."
+              }
             />
-            {snapshot.projects.length > 0 ? (
-              <Button type="button" variant="outline" size="sm" onClick={() => setCreating(true)}>
-                <Plus aria-hidden="true" /> Escolher projeto para criar entrega
+            {canCreateHere ? (
+              <Button type="button" variant="outline" size="sm" onClick={startCreate}>
+                <Plus aria-hidden="true" /> {scoped ? "Abrir conformidade" : "Escolher projeto para criar entrega"}
               </Button>
             ) : null}
           </div>
@@ -341,13 +418,13 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
           </div>
         ) : (
           <div className="relative w-full min-w-0 overflow-x-auto border-t border-border">
-            <table className="w-full text-left">
+            <table className="w-full text-left lg:min-w-[960px]">
               <thead className="bg-muted/50 text-label font-semibold tracking-[0.06em] text-muted-foreground uppercase">
                 <tr className="border-b border-border">
                   <th scope="col" className="py-3 pr-2.5 pl-4">Entrega</th>
                   <th scope="col" className="hidden px-2.5 py-3 md:table-cell">Projeto</th>
                   <th scope="col" className="hidden px-2.5 py-3 lg:table-cell">Fornecedor</th>
-                  <th scope="col" className="hidden px-2.5 py-3 xl:table-cell">Responsável</th>
+                  <th scope="col" className="hidden px-2.5 py-3 md:table-cell">Checklist</th>
                   <th scope="col" className="hidden px-2.5 py-3 lg:table-cell">Atualização</th>
                   <th scope="col" className="px-2.5 py-3">Situação</th>
                   <th scope="col" className="w-12 px-3 py-3"><span className="sr-only">Ações</span></th>
@@ -358,58 +435,61 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
                   const info = DELIVERY_STATUS[record.status];
                   const updatedAt = deliveryLastActivity(record.version);
                   const responsible = record.version.createdBy?.name?.trim() || null;
-                  const conformity = record.version.conformity;
-                  const settled = conformity.approved + conformity.dispensed;
+                  const supplierLabel = record.suppliers.length > 0 ? record.suppliers.join(", ") : "Não informado";
+                  const pending = record.status === "COM_PENDENCIA";
                   return (
                     <tr
                       key={record.id}
                       onClick={() => open(record)}
                       className={cn(
                         "cursor-pointer border-b border-border/60 transition-colors duration-150 last:border-b-0 hover:bg-muted/40 motion-reduce:transition-none dark:border-border",
-                        record.status === "COM_PENDENCIA" && "bg-status-critical-soft/20",
+                        pending && "bg-status-critical-soft/25",
                       )}
                     >
-                      <td className="max-w-[20rem] py-3 pr-2.5 pl-4">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/15 ring-inset" aria-hidden="true">
+                      <td className={cn("max-w-[22rem] py-3 pr-2.5 pl-4", pending && "border-l-[3px] border-l-status-critical")}>
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/15 ring-inset" aria-hidden="true">
                             <PackageCheck className="size-4" />
                           </span>
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-foreground">{deliveryTitle(record)}</p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              {NATURE_LABEL[record.nature]} · {record.documents} {record.documents === 1 ? "documento" : "documentos"}
-                            </p>
+                            <p className="truncate text-xs text-muted-foreground">{NATURE_LABEL[record.nature]}</p>
                             <p className="truncate text-xs text-muted-foreground md:hidden">{record.projectName}</p>
+                            <p className="truncate text-xs text-muted-foreground lg:hidden" title={supplierLabel}>
+                              {supplierLabel}
+                              {responsible ? ` · ${responsible}` : ""}
+                            </p>
+                            <div className="mt-2 md:hidden">
+                              <ChecklistMeter conformity={record.version.conformity} documents={record.documents} />
+                            </div>
+                            <p className="mt-1 text-[11px] text-muted-foreground lg:hidden" title={`Criada em ${stamp(record.createdAt)}. Última atividade: ${stamp(updatedAt)}`}>
+                              Atualizada em {shortDay(updatedAt)}
+                            </p>
                           </div>
                         </div>
                       </td>
                       <td className="hidden max-w-[14rem] px-2.5 py-3 text-sm md:table-cell">
                         <span className="block truncate" title={record.projectName}>{record.projectName}</span>
                       </td>
-                      <td className="hidden max-w-[12rem] px-2.5 py-3 text-sm lg:table-cell">
-                        <span className="block truncate" title={record.suppliers.join(", ")}>
+                      <td className="hidden max-w-[13rem] px-2.5 py-3 lg:table-cell">
+                        <span className="block truncate text-sm" title={supplierLabel}>
                           {record.suppliers.length > 0 ? record.suppliers.join(", ") : <span className="text-muted-foreground">Não informado</span>}
                         </span>
-                      </td>
-                      <td className="hidden max-w-[11rem] px-2.5 py-3 text-sm xl:table-cell">
-                        <span className="block truncate" title={responsible ?? undefined}>
-                          {responsible ?? <span className="text-muted-foreground">—</span>}
+                        <span className="block truncate text-xs text-muted-foreground" title={responsible ?? undefined}>
+                          {responsible ?? "Responsável não informado"}
                         </span>
+                      </td>
+                      <td className="hidden px-2.5 py-3 md:table-cell">
+                        <ChecklistMeter conformity={record.version.conformity} documents={record.documents} />
                       </td>
                       <td className="hidden px-2.5 py-3 text-xs whitespace-nowrap text-muted-foreground lg:table-cell">
                         <span className="block text-sm text-foreground" title={`Última atividade: ${stamp(updatedAt)}`}>{shortDay(updatedAt)}</span>
                         <span className="block" title={`Registrada em: ${stamp(record.createdAt)}`}>Criada em {shortDay(record.createdAt)}</span>
                       </td>
                       <td className="px-2.5 py-3">
-                        <div className="flex flex-col items-start gap-1">
-                          <ToneBadge tone={info.tone} title={info.hint}>
-                            {info.label}
-                          </ToneBadge>
-                          <span className="text-[11px] text-muted-foreground">
-                            {settled}/{record.documents} {settled === 1 ? "concluído" : "concluídos"}
-                            {conformity.rejected > 0 ? ` · ${conformity.rejected} ${conformity.rejected === 1 ? "rejeitado" : "rejeitados"}` : ""}
-                          </span>
-                        </div>
+                        <ToneBadge tone={info.tone} title={info.hint}>
+                          {info.label}
+                        </ToneBadge>
                       </td>
                       <td className="px-3 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -433,21 +513,39 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
                             </TooltipTrigger>
                             <TooltipContent side="top">Abrir detalhes</TooltipContent>
                           </Tooltip>
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <Link
-                                  href={`/projetos/${record.projectId}`}
-                                  aria-label={`Abrir projeto ${record.projectName}`}
-                                  onClick={(event) => event.stopPropagation()}
-                                  className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "text-muted-foreground hover:text-primary")}
-                                />
-                              }
-                            >
-                              <ExternalLink aria-hidden="true" />
-                            </TooltipTrigger>
-                            <TooltipContent side="top">Abrir projeto</TooltipContent>
-                          </Tooltip>
+                          {scoped ? (
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <Link
+                                    href={`/projetos/${record.projectId}?entregas=1`}
+                                    aria-label={`Abrir conformidade de ${record.projectName}`}
+                                    onClick={(event) => event.stopPropagation()}
+                                    className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "text-muted-foreground hover:text-primary")}
+                                  />
+                                }
+                              >
+                                <ExternalLink aria-hidden="true" />
+                              </TooltipTrigger>
+                              <TooltipContent side="top">Abrir conformidade</TooltipContent>
+                            </Tooltip>
+                          ) : (
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <Link
+                                    href={`/projetos/${record.projectId}?aba=entregas`}
+                                    aria-label={`Abrir entregas de ${record.projectName}`}
+                                    onClick={(event) => event.stopPropagation()}
+                                    className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "text-muted-foreground hover:text-primary")}
+                                  />
+                                }
+                              >
+                                <ExternalLink aria-hidden="true" />
+                              </TooltipTrigger>
+                              <TooltipContent side="top">Abrir no projeto</TooltipContent>
+                            </Tooltip>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -476,13 +574,9 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
         ) : null}
       </section>
       </div>
-      ) : tab === "homologacoes" ? (
-        <div key="homologacoes" className="motion-fade">
-          <HomologationsView rows={snapshot.rows} projects={snapshot.projects} onOpen={open} />
-        </div>
       ) : (
-        <div key="modelos" className="motion-fade">
-          <TemplatesView viewerRole={viewerRole} />
+        <div key="homologacoes" className="motion-fade">
+          <HomologationsView rows={snapshot.rows} projects={snapshot.projects} onOpen={open} scopedProjectId={scopedProjectId} />
         </div>
       )}
 
@@ -494,20 +588,20 @@ export function DeliveriesPage({ snapshot, viewerRole }: { snapshot: DeliveriesS
             icon={PackagePlus}
             title="Nova entrega"
             description="Escolha o projeto para criar a versão."
-            details="A versão de entrega é criada dentro do projeto, no cartão Conformidade de Entrega, com as regras e permissões dele. Escolha o projeto para ir até lá."
+            details="Apenas projetos abertos com fornecedor vinculado em que você tem permissão de entrega aparecem na lista. O projeto abre no painel Conformidade de Entrega."
             onClose={() => setCreating(false)}
           />
           <EditDialogBody>
             <div className="flex flex-col gap-1.5">
               <Label>Projeto</Label>
-              <OptionCombobox label="Projeto" value={newProject} onChange={setNewProject} options={snapshot.projects.map((project) => ({ value: project.id, label: project.name }))} placeholder="Selecione o projeto…" />
+              <OptionCombobox label="Projeto" value={newProject} onChange={setNewProject} options={snapshot.eligibleProjects.map((project) => ({ value: project.id, label: project.name }))} placeholder="Selecione o projeto…" />
             </div>
           </EditDialogBody>
           <EditDialogFooter>
             <Button type="button" variant="outline" onClick={() => setCreating(false)}>
               Cancelar
             </Button>
-            <Button type="button" disabled={newProject === ""} onClick={() => startTransition(() => router.push(`/projetos/${newProject}`))}>
+            <Button type="button" disabled={newProject === ""} onClick={() => startTransition(() => router.push(`/projetos/${newProject}?entregas=1`))}>
               Ir para o projeto
             </Button>
           </EditDialogFooter>

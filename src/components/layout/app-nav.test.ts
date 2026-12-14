@@ -20,6 +20,13 @@ describe("navegação lateral", () => {
     assert.equal(appPageLabel("/projetos"), "Projetos");
     assert.equal(appPageLabel("/projetos/abc"), "Projetos");
     const labels = APP_NAV_GROUPS.flatMap((group) => group.items.map((item) => item.label));
-    assert.deepEqual(labels, ["Início", "Projetos", "Minhas Tarefas", "Entregas e Homologações", "Relatórios", "Administração"]);
+    assert.deepEqual(labels, ["Início", "Projetos", "Minhas Tarefas", "Relatórios", "Administração"]);
+  });
+
+  it("Entregas e Homologações saiu do menu principal e permanece no contexto do projeto", () => {
+    const all = APP_NAV_GROUPS.flatMap((group) => group.items);
+    assert.equal(all.some((item) => item.href === "/entregas"), false);
+    assert.equal(all.some((item) => item.label === "Entregas e Homologações"), false);
+    assert.equal(appPageLabel("/entregas"), "Entregas e Homologações");
   });
 });

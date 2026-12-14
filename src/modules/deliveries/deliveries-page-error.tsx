@@ -22,8 +22,8 @@ export function DeliveriesPageError({ message }: { message: string }) {
             <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.025em] text-foreground">
               Entregas e Homologações
             </h1>
-            <p className="mt-1 truncate text-[11.5px] text-muted-foreground">
-              Acompanhe as entregas dos projetos, as homologações e os modelos de checklist.
+            <p className="mt-1 text-xs text-muted-foreground">
+              Versões de entrega e fila de homologação.
             </p>
           </div>
         </div>

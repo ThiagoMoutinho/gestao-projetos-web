@@ -78,6 +78,7 @@ async function loadProjectRow(
     id: project.id,
     name: project.name,
     description: project.description,
+    classification: project.classification ?? null,
     glpiTicketId: project.glpiTicketId,
     status: monitoring?.situation.status ?? null,
     situation: monitoring?.situation ?? null,

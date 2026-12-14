@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { listDeliveryChecklistTemplates } from "@/lib/api/generated/conformidade-de-entrega/conformidade-de-entrega";
 import { cn } from "@/lib/utils";
-import { canManageTemplates, NATURE_LABEL, NATURES, type Nature } from "@/modules/projects/delivery-compliance";
+import { canManageTemplates, isWritableNature, NATURE_LABEL, NATURES, type Nature } from "@/modules/projects/delivery-compliance";
 import { OVERVIEW_CARD, SectionEmpty } from "@/modules/projects/overview-panel";
 
 import { TemplateEditorDialog, type ChecklistTemplate } from "./template-editor-dialog";
@@ -27,13 +27,13 @@ const day = (value: string | null) => {
 };
 
 /**
- * Aba Modelos de checklist: um modelo por natureza em uso (Sistemas, Infraestrutura, Segurança e Governança), com a revisão publicada, o rascunho (só para
- * quem gerencia) e o histórico de revisões. Dados e regras são os da Conformidade de Entrega: a lista vem do mesmo endpoint e a edição
- * usa o mesmo salvar/publicar. Ver é liberado a todos; editar, só a ADMIN e PMO (a API repete a regra).
+ * Modelos de checklist por natureza (Sistemas, Infraestrutura, Segurança e Governança): revisão publicada, rascunho (só para quem
+ * gerencia) e histórico. Dados e regras da Conformidade de Entrega: mesmo
+ * endpoint e o mesmo salvar/publicar. Ver é liberado a todos; editar, só a ADMIN e PMO (a API repete a regra).
  */
-export function TemplatesView({ viewerRole }: { viewerRole: string }) {
+export function TemplatesView({ viewerRole, initialNature = null }: { viewerRole: string; initialNature?: Nature | null }) {
   const [state, setState] = useState<State>({ status: "loading" });
-  const [nature, setNature] = useState<Nature>("SISTEMAS");
+  const [nature, setNature] = useState<Nature>(initialNature && isWritableNature(initialNature) ? initialNature : "SISTEMAS");
   const [showDraft, setShowDraft] = useState(false);
   const [editing, setEditing] = useState(false);
   const manage = canManageTemplates({ globalRole: viewerRole });
@@ -99,17 +99,19 @@ export function TemplatesView({ viewerRole }: { viewerRole: string }) {
           <TabsList aria-label="Natureza do modelo" className="w-full sm:w-auto">
             {NATURES.map((value) => {
               const Icon = NATURE_ICON[value];
+              const count = state.templates.find((entry) => entry.nature === value)?.published?.items.length ?? 0;
               return (
                 <TabsTrigger key={value} value={value} className="flex-1 gap-1.5 px-4 sm:flex-none">
                   <Icon className="size-3.5" aria-hidden="true" />
                   {SHORT[value]}
+                  {count > 0 ? <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">{count}</span> : null}
                 </TabsTrigger>
               );
             })}
           </TabsList>
         </Tabs>
-        <p className="text-xs text-muted-foreground">
-          Ao criar uma entrega, o checklist é copiado da revisão publicada e permanece imutável.
+        <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">
+          Ao criar uma entrega, o checklist é copiado da revisão publicada e não muda com edições posteriores do modelo. Segurança e Governança não têm documentos predefinidos.
         </p>
       </div>
 
@@ -198,7 +200,13 @@ export function TemplatesView({ viewerRole }: { viewerRole: string }) {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-medium text-foreground">{item.title}</p>
+                      {item.documentType ? (
+                        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground" title="Identificação do documento">
+                          {item.documentType}
+                        </span>
+                      ) : null}
                       <span
+                        title={item.required ? "Obrigatório para a homologação e o encerramento." : "Não bloqueia a homologação nem o encerramento."}
                         className={
                           item.required
                             ? "inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
@@ -226,7 +234,15 @@ export function TemplatesView({ viewerRole }: { viewerRole: string }) {
               icon={ListChecks}
               tone="blue"
               title="Nenhum documento neste modelo"
-              description={manage ? "Use Editar modelo para montar o checklist desta natureza." : "Este modelo ainda não possui documentos publicados."}
+              description={
+                nature === "SEGURANCA" || nature === "GOVERNANCA"
+                  ? manage
+                    ? "Esta natureza não tem documentos predefinidos. Use Editar modelo se a instituição definir o checklist."
+                    : "Esta natureza não tem documentos predefinidos."
+                  : manage
+                    ? "Use Editar modelo para montar o checklist desta natureza."
+                    : "Este modelo ainda não possui documentos publicados."
+              }
             />
           </div>
         )}

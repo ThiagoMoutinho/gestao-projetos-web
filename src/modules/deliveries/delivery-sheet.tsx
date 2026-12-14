@@ -93,7 +93,7 @@ export function DeliverySheet({ record, open, onOpenChange }: { record: Delivery
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Fechar
           </Button>
-          <Link href={`/projetos/${record.projectId}`} className={buttonVariants({ variant: "default" })}>
+          <Link href={`/projetos/${record.projectId}?aba=entregas`} className={buttonVariants({ variant: "default" })}>
             Abrir no projeto <ExternalLink aria-hidden="true" />
           </Link>
         </div>
@@ -133,11 +133,12 @@ function Overview({ record }: { record: DeliveryRecord }) {
   const c = version.conformity;
   const percent = conformityPercent(c);
   const counts: Array<{ label: string; value: number; tone: Tone }> = [
+    { label: "Exigidos", value: c.required, tone: "neutral" },
     { label: "Aprovados", value: c.approved, tone: "success" },
-    { label: "Dispensados", value: c.dispensed, tone: "info" },
-    { label: "Em validação", value: c.awaitingValidation, tone: "warning" },
+    { label: "Em análise", value: c.awaitingValidation, tone: "warning" },
     { label: "Pendentes", value: c.pending, tone: "neutral" },
     { label: "Rejeitados", value: c.rejected, tone: "danger" },
+    { label: "Dispensados", value: c.dispensed, tone: "info" },
   ];
   return (
     <div className="flex flex-col gap-2.5">
@@ -180,7 +181,7 @@ function Overview({ record }: { record: DeliveryRecord }) {
           </p>
         </div>
         <Progress value={percent} aria-label="Documentos obrigatórios atendidos" className="**:data-[slot=progress-track]:h-2" />
-        <ul className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5" aria-label="Documentos por situação">
+        <ul className="mt-4 grid grid-cols-3 gap-2" aria-label="Documentos por situação">
           {counts.map((entry) => (
             <li key={entry.label} className="flex flex-col items-center gap-0.5 rounded-xl bg-muted/40 px-2 py-2.5 text-center dark:bg-muted/25">
               <span className="text-xl leading-none font-semibold">{entry.value}</span>

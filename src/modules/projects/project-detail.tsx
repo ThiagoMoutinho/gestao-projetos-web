@@ -1,5 +1,6 @@
 "use client";
 
+import { FileCheck2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -11,12 +12,14 @@ import { cn } from "@/lib/utils";
 
 import type { EapAccess } from "./eap-access";
 import type { ProjectDetail as ProjectDetailData } from "./load-project-detail";
+import { OverviewDetailDrawer } from "./overview-detail-drawer";
+import { EmbeddedCards, SECTION_TONE } from "./overview-panel";
 import { CardSkeleton, OverviewHeaderSkeleton, OverviewSkeleton } from "./overview-skeleton";
 import { projectUiCapabilities } from "./project-permissions";
 
 /**
- * Cada visão (Visão Geral, EAP, Cronograma) fica em chunk próprio: só a aba da URL é baixada no cliente.
- * Query efetiva: sem `aba` = Visão Geral; `?aba=eap`; `?aba=cronograma` (+ `marco` só na EAP).
+ * Cada visão (Visão Geral, EAP, Cronograma, Entregas) fica em chunk próprio: só a aba da URL é baixada no cliente.
+ * Query efetiva: sem `aba` = Visão Geral; `?aba=eap`; `?aba=cronograma`; `?aba=entregas` (+ `marco` só na EAP).
  */
 const ProjectOverview = dynamic(() => import("./project-overview").then((module) => module.ProjectOverview), {
   loading: () => <OverviewSkeleton />,
@@ -28,6 +31,14 @@ const ProjectEap = dynamic(() => import("./project-eap").then((module) => module
 
 const ProjectCronograma = dynamic(() => import("./project-cronograma").then((module) => module.ProjectCronograma), {
   loading: () => <CronogramaViewSkeleton />,
+});
+
+const ProjectDeliveries = dynamic(() => import("@/modules/deliveries/project-deliveries").then((module) => module.ProjectDeliveries), {
+  loading: () => <DeliveriesViewSkeleton />,
+});
+
+const DeliveryComplianceCard = dynamic(() => import("./delivery-compliance-card").then((module) => module.DeliveryComplianceCard), {
+  loading: () => <CardSkeleton nested label="Carregando conformidade de entrega" lines={4} />,
 });
 
 function EapViewSkeleton() {
@@ -67,12 +78,25 @@ function CronogramaViewSkeleton() {
   );
 }
 
+function DeliveriesViewSkeleton() {
+  return (
+    <div className="flex flex-col gap-5" role="status" aria-busy="true">
+      <span className="sr-only">Carregando entregas e homologações do projeto…</span>
+      <Skeleton className="h-8 w-40 motion-reduce:animate-none" />
+      <CardSkeleton nested label="Carregando indicadores de entrega" lines={3} />
+      <CardSkeleton nested label="Carregando a lista de entregas" lines={6} className="min-h-64" />
+    </div>
+  );
+}
+
 export function ProjectDetail({
   project,
   actor,
   openEap = false,
   openMilestoneId,
   openSchedule = false,
+  openDeliveriesSection = false,
+  openDeliveries = false,
 }: {
   project: ProjectDetailData;
   actor: { userId: string; globalRole: string };
@@ -80,6 +104,10 @@ export function ProjectDetail({
   /** Marco a abrir já no painel da EAP (link "Abrir na EAP" do cartão Marcos e Homologações). */
   openMilestoneId?: string;
   openSchedule?: boolean;
+  /** Seção completa Entregas e Homologações do projeto (`?aba=entregas`). */
+  openDeliveriesSection?: boolean;
+  /** Abre o painel contextual de Conformidade de Entrega (ex.: Ver conformidade na Visão Geral). */
+  openDeliveries?: boolean;
 }) {
   // Capacidades centralizadas (espelho da matriz da API); `access` alimenta EAP/cronograma sem if role nas telas.
   const access: EapAccess = projectUiCapabilities({
@@ -101,8 +129,8 @@ export function ProjectDetail({
   const router = useRouter();
 
   // A entrada de uma página nova já é animada pelo PageTransition (template). Aqui só a TROCA de visão dentro da mesma
-  // página (Visão Geral, EAP, Cronograma) anima; a visão inicial não, para as duas animações não se somarem.
-  const view = openSchedule ? "cronograma" : openEap ? "eap" : "geral";
+  // página (Visão Geral, EAP, Cronograma, Entregas) anima; a visão inicial não, para as duas animações não se somarem.
+  const view = openDeliveriesSection ? "entregas" : openSchedule ? "cronograma" : openEap ? "eap" : "geral";
   const [lastView, setLastView] = useState(view);
   const [switched, setSwitched] = useState(false);
   if (view !== lastView) {
@@ -117,6 +145,26 @@ export function ProjectDetail({
 
   function openOverview() {
     router.push(`/projetos/${project.id}`);
+  }
+
+  if (openDeliveriesSection) {
+    return (
+      <div className={cn(enter, APP_PAGE_WIDTH, "flex flex-col gap-5")}>
+        <ProjectDeliveries
+          key={project.id}
+          project={{
+            id: project.id,
+            name: project.name,
+            status: project.status,
+            ownerId: project.ownerId,
+            memberRoles: project.memberRoles,
+            classification: project.classification,
+          }}
+          actor={actor}
+          onBack={openOverview}
+        />
+      </div>
+    );
   }
 
   if (openSchedule) {
@@ -144,9 +192,44 @@ export function ProjectDetail({
     );
   }
 
+  const closed = project.status === "CONCLUIDO";
+
   return (
     <div className={cn(enter, APP_PAGE_WIDTH, "flex flex-col gap-5")}>
       <ProjectOverview key={project.id} project={project} access={access} onOpenEap={openEapView} />
+      <OverviewDetailDrawer
+        open={openDeliveries}
+        onOpenChange={(next) => {
+          if (!next) {
+            router.replace(`/projetos/${project.id}`, { scroll: false });
+          }
+        }}
+        title="Conformidade de Entrega"
+        description="Documentos exigidos por versão para homologar o marco final e encerrar o projeto."
+        eyebrow={project.name}
+        icon={FileCheck2}
+        iconClassName={SECTION_TONE.blue}
+      >
+        <EmbeddedCards.Provider value={{ slot: null }}>
+          <DeliveryComplianceCard
+            projectId={project.id}
+            access={{
+              userId: actor.userId,
+              globalRole: actor.globalRole,
+              memberRoles: project.memberRoles,
+              isProjectManager: access.isProjectManager,
+            }}
+            closed={closed}
+            classification={project.classification}
+            members={(project.members ?? []).map((member) => ({
+              userId: member.userId,
+              name: member.name,
+              role: member.role,
+            }))}
+            owner={{ id: project.ownerId, name: project.ownerName }}
+          />
+        </EmbeddedCards.Provider>
+      </OverviewDetailDrawer>
     </div>
   );
 }

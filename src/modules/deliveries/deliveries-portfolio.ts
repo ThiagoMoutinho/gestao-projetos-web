@@ -45,6 +45,26 @@ export function deliveryTotals(lines: ReadonlyArray<Pick<DeliveryLine, "status">
   };
 }
 
+export type ChecklistCounts = { completed: number; open: number; toCorrect: number };
+
+/**
+ * Progresso documental da versão, só com as contagens que a API já devolve.
+ * Concluídos: aprovados ou dispensados. Em aberto: pendentes de envio, em validação ou rejeitados.
+ */
+export function deliveryChecklistCounts(conformity: {
+  approved: number;
+  dispensed: number;
+  pending: number;
+  rejected: number;
+  awaitingValidation: number;
+}): ChecklistCounts {
+  return {
+    completed: conformity.approved + conformity.dispensed,
+    open: conformity.pending + conformity.awaitingValidation + conformity.rejected,
+    toCorrect: conformity.rejected,
+  };
+}
+
 const plain = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 /** Título exibido da entrega: a versão lógica do produto. */

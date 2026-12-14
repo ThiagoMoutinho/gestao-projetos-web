@@ -41,6 +41,7 @@ import {
 function project(overrides: Partial<ProjectListRow> & Pick<ProjectListRow, "id" | "name">): ProjectListRow {
   return {
     description: null,
+    classification: null,
     glpiTicketId: null,
     status: "EM_EXECUCAO",
     situation: null,

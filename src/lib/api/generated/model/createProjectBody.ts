@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { CreateProjectBodyStatus } from './createProjectBodyStatus.ts';
+import type { ProjectClassification } from './projectClassification.ts';
 
 export type CreateProjectBody = {
   /**
@@ -23,6 +24,11 @@ export type CreateProjectBody = {
      * @nullable
      */
   glpiTicketId?: string | null;
+  /**
+     * Classificação do projeto (modelo de checklist).
+     * @nullable
+     */
+  classification?: ProjectClassification | null;
   /** @minLength 1 */
   ownerId?: string;
   status?: CreateProjectBodyStatus;
